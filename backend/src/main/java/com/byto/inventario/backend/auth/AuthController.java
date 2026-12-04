@@ -1,5 +1,7 @@
 package com.byto.inventario.backend.auth;
 
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
@@ -15,15 +17,19 @@ import com.byto.inventario.backend.usuario.Usuario;
 import com.byto.inventario.backend.usuario.UsuarioRepository;
 
 /**
- * Endpoints de registro e inicio de sesión.
+ * Endpoints de registro, inicio de sesión y recuperación de contraseña.
  * Ruta base: /api/auth
  */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    // Los códigos de recuperación duran 10 minutos.
+    private static final int MINUTOS_VALIDEZ_CODIGO = 10;
+
     private final UsuarioRepository repositorio;
     private final PasswordEncoder cifrador;
+    private final SecureRandom aleatorio = new SecureRandom();
 
     public AuthController(UsuarioRepository repositorio, PasswordEncoder cifrador) {
         this.repositorio = repositorio;
@@ -70,7 +76,70 @@ public class AuthController {
         return ResponseEntity.ok(UsuarioRespuesta.desde(encontrado.get()));
     }
 
-    // Devuelve un mensaje de error si los datos no son válidos, o null si están bien.
+    // POST /api/auth/recuperacion/solicitar -> genera un código y lo guarda con vencimiento.
+    // SIMULACIÓN: en un sistema real el código llegaría por correo. Aquí se imprime en consola
+    // y se devuelve en la respuesta para que la demo funcione sin servidor de correo.
+    @PostMapping("/recuperacion/solicitar")
+    public ResponseEntity<Object> solicitarCodigo(@RequestBody SolicitarCodigoRequest datos) {
+        if (datos.correo() == null || datos.correo().isBlank()) {
+            return ResponseEntity.badRequest().body("El correo es obligatorio");
+        }
+
+        Optional<Usuario> encontrado = repositorio.findByCorreo(datos.correo().trim().toLowerCase());
+        if (encontrado.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No existe una cuenta con ese correo");
+        }
+
+        Usuario usuario = encontrado.get();
+        // Código de 6 dígitos (000000 a 999999).
+        String codigo = String.format("%06d", aleatorio.nextInt(1_000_000));
+        usuario.setCodigoRecuperacion(codigo);
+        usuario.setCodigoExpira(LocalDateTime.now().plusMinutes(MINUTOS_VALIDEZ_CODIGO));
+        repositorio.save(usuario);
+
+        System.out.println("Código de recuperación para " + usuario.getCorreo() + ": " + codigo);
+
+        // El campo "codigo" se incluye solo porque es una simulación.
+        return ResponseEntity.ok(new RespuestaCodigo(
+                "Código generado (simulación). En un sistema real llegaría por correo.",
+                codigo));
+    }
+
+    // POST /api/auth/recuperacion/confirmar -> cambia la contraseña si el código es válido.
+    @PostMapping("/recuperacion/confirmar")
+    public ResponseEntity<Object> confirmarRecuperacion(@RequestBody ConfirmarRecuperacionRequest datos) {
+        if (datos.correo() == null || datos.codigo() == null || datos.nuevaPassword() == null) {
+            return ResponseEntity.badRequest().body("Correo, código y nueva contraseña son obligatorios");
+        }
+        if (datos.nuevaPassword().length() < 6 || datos.nuevaPassword().length() > 72) {
+            return ResponseEntity.badRequest().body("La contraseña debe tener entre 6 y 72 caracteres");
+        }
+
+        Optional<Usuario> encontrado = repositorio.findByCorreo(datos.correo().trim().toLowerCase());
+        if (encontrado.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No existe una cuenta con ese correo");
+        }
+
+        Usuario usuario = encontrado.get();
+        boolean sinCodigo = usuario.getCodigoRecuperacion() == null;
+        boolean noCoincide = !usuario.getCodigoRecuperacion().equals(datos.codigo().trim());
+        boolean vencido = usuario.getCodigoExpira() == null
+                || usuario.getCodigoExpira().isBefore(LocalDateTime.now());
+
+        if (sinCodigo || noCoincide || vencido) {
+            return ResponseEntity.badRequest().body("Código inválido o vencido");
+        }
+
+        // Cambia la contraseña y borra el código para que no se pueda reutilizar.
+        usuario.setPasswordHash(cifrador.encode(datos.nuevaPassword()));
+        usuario.setCodigoRecuperacion(null);
+        usuario.setCodigoExpira(null);
+        repositorio.save(usuario);
+
+        return ResponseEntity.ok("Contraseña actualizada");
+    }
+
+    // Devuelve un mensaje de error si los datos de registro no son válidos, o null si están bien.
     private String validar(RegistroRequest d) {
         if (d.nombre() == null || d.nombre().isBlank()) {
             return "El nombre es obligatorio";
@@ -86,5 +155,9 @@ public class AuthController {
             return "La contraseña no puede superar los 72 caracteres";
         }
         return null;
+    }
+
+    // Respuesta de la solicitud de código (solo para la simulación).
+    private record RespuestaCodigo(String mensaje, String codigo) {
     }
 }

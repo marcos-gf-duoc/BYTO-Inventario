@@ -1,5 +1,7 @@
 package com.byto.inventario.backend.usuario;
 
+import java.time.LocalDateTime;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -37,6 +39,13 @@ public class Usuario {
     @Column(nullable = false, length = 30)
     private Rol rol;
 
+    // Código de recuperación de contraseña (6 dígitos). Null si no hay uno pendiente.
+    @Column(length = 6)
+    private String codigoRecuperacion;
+
+    // Momento en que vence el código. Después de esta hora, ya no sirve.
+    private LocalDateTime codigoExpira;
+
     // Constructor vacío: lo exige JPA.
     public Usuario() {
     }
@@ -62,4 +71,10 @@ public class Usuario {
 
     public Rol getRol() { return rol; }
     public void setRol(Rol rol) { this.rol = rol; }
+
+    public String getCodigoRecuperacion() { return codigoRecuperacion; }
+    public void setCodigoRecuperacion(String codigoRecuperacion) { this.codigoRecuperacion = codigoRecuperacion; }
+
+    public LocalDateTime getCodigoExpira() { return codigoExpira; }
+    public void setCodigoExpira(LocalDateTime codigoExpira) { this.codigoExpira = codigoExpira; }
 }
