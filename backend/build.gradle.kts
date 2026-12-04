@@ -26,8 +26,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web")
     // JPA: convierte las clases Java en tablas de la base de datos.
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-    // H2: base de datos embebida que guarda sus datos en un archivo local.
-    runtimeOnly("com.h2database:h2")
+    // PostgreSQL: driver para conectarse a la base de datos en Supabase.
+    runtimeOnly("org.postgresql:postgresql")
     // Crypto: cifra las contraseñas de los usuarios con BCrypt.
     implementation("org.springframework.security:spring-security-crypto")
 
