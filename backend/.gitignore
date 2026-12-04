@@ -1,0 +1,12 @@
+# Archivos generados por Gradle y el IDE
+.gradle/
+build/
+.idea/
+*.iml
+out/
+
+# Base de datos H2 local: no se sube al repo
+data/
+
+# Rutas locales de cada computador: no se suben
+local.properties
