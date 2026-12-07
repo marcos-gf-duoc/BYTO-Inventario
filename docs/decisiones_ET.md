@@ -1,0 +1,83 @@
+# BYTO — Registro de decisiones (Examen Final Transversal)
+
+Complementa `docs/decisiones_E1.md` (E2), que sigue vigente salvo en lo que este documento cambia.
+El plan y el avance están en `docs/plan_ET.md`; el contrato de la API, en `docs/arquitectura_API.md`.
+
+## Resumen de decisiones confirmadas
+| Tema | Decisión |
+|---|---|
+| Roles | 4: Operador, Encargado de bodega, Gerente y **Administrador** |
+| Contraseña | Se mantiene el **PIN de 6 dígitos** |
+| Backend | **2 microservicios Spring Boot**: `usuarios` (puerto 8081) e `inventario` (puerto 8082) |
+| Base de datos del backend | **H2 en archivo**, una por microservicio (sin instalación; se puede cambiar a Oracle o MySQL solo con configuración) |
+| Java del backend | **Java 21** (LTS) |
+| API externa | **Feriados de Chile** (Nager.Date), pública, sin clave, HTTPS |
+| Librerías nuevas | Permitidas si son necesarias y se justifican (ver `CLAUDE.md`) |
+
+## Roles y privilegios
+El Gerente gestiona el **negocio**; el Administrador gestiona el **sistema**. Sus permisos no se repiten.
+
+| Acción | Operador | Encargado | Gerente | Administrador |
+|---|---|---|---|---|
+| Consultar inventario y detalle | Sus tiendas | Su bodega y tiendas | Todas | — |
+| Registrar movimientos | Sus tiendas activas | — | — | — |
+| Declarar reposición | — | Sus tiendas | — | — |
+| Ver alertas | Sus tiendas | Sus ubicaciones | Todas | — |
+| Marcar descalce revisado | — | Sí | Sí | — |
+| Historial / auditoría | Propios | Sus ubicaciones | Todos | — |
+| Tablero global y exportar CSV | — | Exportar sus ubicaciones | Sí | — |
+| Activar / desactivar ubicaciones (P14) | — | — | **No (pasa al Administrador)** | Sí |
+| Aprobar o rechazar registros, asignar perfil y ubicaciones | — | — | — | Sí |
+| Desactivar usuarios, generar PIN temporal | — | — | — | Sí |
+| Editar su propio perfil y PIN | Sí | Sí | Sí | Sí |
+
+- Los permisos se revisan en la app (`domain/Permisos`, para mostrar u ocultar acciones) **y en el backend** (autoridad: responde 403 si el rol no corresponde).
+
+## Usuarios de demostración
+Se agregan al conjunto de E2 (los PIN ficticios se escriben solo en la carga inicial del backend y en la guía de demostración):
+
+| ID | Etiqueta | Perfil | Estado | Ubicaciones |
+|---|---|---|---|---|
+| OP-001 | Operario Santiago | Operador | Activo | T-ST-1, T-ST-2, T-ST-3 |
+| OP-002 | Operario La Serena | Operador | Activo | T-LS-1, T-LS-2, T-LS-3 |
+| EB-001 | Encargado Bodega Santiago | Encargado de bodega | Activo | B-ST-1 + T-ST-1..3 (consulta) |
+| GE-001 | Gerente BYTO | Gerente | Activo | Todas |
+| **AD-001** | Administrador BYTO | **Administrador** | Activo | — (no opera inventario) |
+| **OP-003** | Operario Concepción (solicitud) | Operador | **Pendiente** | — (para demostrar la aprobación) |
+
+## Flujos de usuario
+### Registro (desde P01)
+1. La persona elige el perfil que solicita (Operador, Encargado de bodega o Gerente), escribe una etiqueta descriptiva (sin nombres reales) y un PIN de 6 dígitos con su confirmación.
+2. El backend asigna el ID anonimizado según el perfil (`OP-003`, `EB-002`…) y crea la cuenta en estado **Pendiente**. La app muestra el ID asignado.
+3. Una cuenta pendiente no puede ingresar ("Tu cuenta espera la aprobación del Administrador").
+4. El Administrador la aprueba asignando perfil y ubicaciones, o la rechaza (se elimina).
+- El perfil Administrador **no se puede solicitar** por registro: solo existe el de la carga inicial. Evita que alguien pida privilegios de sistema.
+
+### Recuperación de PIN ("¿Olvidaste tu PIN?" en P01)
+1. La persona escribe su ID y envía la solicitud. La respuesta es la misma exista o no el ID, para no revelar qué usuarios existen.
+2. El Administrador ve las solicitudes y genera un **PIN temporal** de 6 dígitos al azar, que se muestra una sola vez para entregarlo.
+3. Al ingresar con el PIN temporal, la app obliga a definir un PIN nuevo antes de continuar.
+
+### Modificación de perfil
+- Cambiar la etiqueta visible.
+- Cambiar el PIN: pide el PIN actual, el nuevo y su confirmación. El nuevo debe ser distinto del actual.
+
+## Sesión y seguridad
+- Login (`POST /api/v1/sesion` en `usuarios`): devuelve el usuario (sin PIN) y un **token de sesión** aleatorio. La app lo envía en cada petición (`Authorization: Bearer …`) y lo guarda solo en memoria; al cerrar la app hay que volver a ingresar (igual que en E2).
+- El microservicio `inventario` no guarda usuarios: valida el token preguntándole a `usuarios` (comunicación entre microservicios) y obtiene así el ID, el perfil y las ubicaciones de quien llama. El operador de un movimiento sale de la sesión, no del cuerpo de la petición.
+- PIN guardados con hash **BCrypt**; nunca se devuelven ni se escriben en registros.
+- HTTP sin cifrar solo entre el emulador y el computador de desarrollo (`10.0.2.2`); la API externa, por HTTPS.
+
+## Almacenamiento local y externo
+| Dónde | Qué guarda | Por qué |
+|---|---|---|
+| **Backend (H2 de cada microservicio)** | Usuarios, PIN (hash), sesiones; ubicaciones, productos, existencias, movimientos y alertas | Es la **fuente de verdad compartida**: todos los teléfonos y perfiles ven los mismos datos y las reglas se aplican en un solo lugar |
+| **Room (teléfono)** | Copia de lo último que se descargó (ubicaciones, productos, existencias, alertas, movimientos) y la última respuesta de feriados | **Consulta sin conexión**: si el backend no responde, la app muestra los datos guardados con un aviso de "datos sin actualizar". Registrar o modificar exige conexión |
+
+- La sesión sigue en memoria, no en Room.
+- Los feriados se guardan aparte del inventario: no se mezclan con los datos del backend.
+
+## API externa: feriados de Chile
+- Servicio: Nager.Date, `GET https://date.nager.at/api/v3/PublicHolidays/{año}/CL`. Pública, sin clave.
+- Uso: tarjeta "Próximo feriado" en el inicio del Encargado y del Gerente, con los días que faltan y el aviso "Planifica la reposición antes del feriado".
+- Tiene su propio servicio Retrofit y su propio repositorio. Si falla, se muestra el último dato guardado o un aviso, sin afectar el resto de la pantalla.

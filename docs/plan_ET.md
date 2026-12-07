@@ -35,13 +35,13 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 |---|---|---|
 | 1 | Plazo | Esta semana: avanzar rápido, pasos pequeños |
 | 2 | 4.º rol | **Administrador**, diferenciado del Gerente (ver propuesta abajo) |
-| 3 | Backend: n.º de microservicios, base de datos, Java | **[?] Pendiente** |
+| 3 | Backend | **2 microservicios** (usuarios e inventario), **H2 en archivo**, **Java 21** |
 | 4 | Librerías nuevas | Aprobadas si son necesarias y se justifican |
 | 5 | Credenciales | Backend con PIN en BCrypt; `.jks` en el repositorio y contraseñas fuera (ver `CLAUDE.md`) |
 | 6 | Contraseña | Se mantiene el PIN de 6 dígitos |
-| 7 | API externa | **[?] Pendiente** |
+| 7 | API externa | **Feriados de Chile** (Nager.Date, pública, sin clave, HTTPS) |
 
-### Propuesta de roles (confirmar)
+### Roles (aprobado)
 | Rol | Hace | No hace |
 |---|---|---|
 | Operador | Registra movimientos en sus tiendas, consulta inventario y alertas, ve sus movimientos | Administrar nada |
@@ -49,7 +49,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 | Gerente (negocio) | Tablero global, todas las alertas, auditoría, reportes CSV, revisa descalces | Gestionar usuarios, PIN ni ubicaciones |
 | **Administrador (sistema)** | Aprueba registros, asigna rol y ubicaciones, desactiva usuarios, restablece PIN, activa/desactiva ubicaciones (P14 pasa del Gerente al Administrador) | Ver stock, registrar movimientos, reportes de negocio |
 
-### Propuesta de flujos de usuario (confirmar)
+### Flujos de usuario (aprobado)
 - **Registro** (desde el login): la persona elige el rol que solicita y un PIN; el backend asigna el ID anonimizado (por ejemplo `OP-003`) y la cuenta queda **pendiente** hasta que el Administrador la aprueba y asigna ubicaciones. No se piden nombres, correos ni RUT.
 - **Recuperación de PIN** ("¿Olvidaste tu PIN?"): la persona ingresa su ID y crea una solicitud; el Administrador genera un PIN temporal, que se debe cambiar al ingresar.
 - **Modificación de perfil**: cambiar la etiqueta visible y cambiar el PIN (pide el PIN actual).
@@ -60,12 +60,12 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 0.1 Ignorar `docs/docs - ET Aplicaciones Moviles/` en `.gitignore`
 - [x] 0.2 Actualizar `CLAUDE.md` al EFT
 - [x] 0.3 Crear este plan
-- [ ] 0.4 Configurar MockK y JaCoCo (`jacocoTestReport`) y medir la cobertura inicial
-- [ ] 0.5 Crear `docs/decisiones_ET.md` con roles, flujos y almacenamiento local frente al externo
+- [x] 0.4 Configurar MockK y JaCoCo (`jacocoTestReport`) y medir la cobertura inicial → **26,2 % de líneas** (2026-12-07)
+- [x] 0.5 Crear `docs/decisiones_ET.md` con roles, flujos y almacenamiento local frente al externo
 
-### Fase 1 · Backend Spring Boot (`backend/`) — depende de la decisión 3
-- [ ] 1.1 Estructura del proyecto, base de datos y datos iniciales iguales a `DatosSinteticos` (PIN con BCrypt)
-- [ ] 1.2 Usuarios: login, registro, aprobación, restablecimiento de PIN, perfil, CRUD del Administrador
+### Fase 1 · Backend Spring Boot (`backend/`)
+- [~] 1.1 Estructura del proyecto, base de datos y datos iniciales iguales a `DatosSinteticos` (PIN con BCrypt) → `usuarios` listo; falta `inventario`
+- [x] 1.2 Usuarios: login, registro, aprobación, restablecimiento de PIN, perfil, CRUD del Administrador (32 pruebas)
 - [ ] 1.3 Inventario: ubicaciones, productos, existencias, movimientos (con las reglas de `ReglasInventario`), alertas y tablero
 - [ ] 1.4 Errores con el formato del contrato, autorización por rol y pruebas del backend
 - [ ] 1.5 Actualizar `docs/arquitectura_API.md` con los endpoints definitivos
@@ -90,7 +90,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [ ] 5.2 Recuperación de PIN y cambio obligatorio del PIN temporal
 - [ ] 5.3 Pantalla de perfil (etiqueta y cambio de PIN)
 
-### Fase 6 · API externa — depende de la decisión 7
+### Fase 6 · API externa (feriados)
 - [ ] 6.1 Servicio Retrofit propio, repositorio y modelo separados
 - [ ] 6.2 Integración visual, con aviso si falla y último dato guardado
 

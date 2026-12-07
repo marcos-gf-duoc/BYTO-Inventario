@@ -93,7 +93,7 @@ backend/                              (microservicios Spring Boot: entidades, re
   3. Indica cómo ejecutarlo y **qué debería verse** en el emulador (y en el backend, si aplica).
   4. Marca el paso en `docs/plan_ET.md`.
 - El proyecto (app y backend) debe **compilar y pasar sus pruebas al final de cada paso**. Si cambias algo de Gradle, avisa que hay que sincronizar.
-- **No hagas commits ni push.** Los estudiantes revisan y hacen los commits. Al completar un paso, sugiere un mensaje de commit técnico y descriptivo (la pauta penaliza los mensajes no técnicos).
+- **Commits:** Claude hace el commit de cada paso terminado (que compile y pase sus pruebas), en la rama `eft`, con un mensaje técnico y descriptivo en español (la pauta penaliza los mensajes no técnicos). **Sin líneas de coautoría** (`Co-Authored-By` ni similares) y con el autor configurado en git. **No hagas push** ni fusiones a `main`: eso lo hacen los estudiantes.
 - Después de la fecha de entrega no se toca el repositorio (la pauta lo sanciona con nota 1.0 grupal e individual). Si se pide un cambio en esa situación, advierte antes de hacerlo.
 - No borres ni reescribas archivos que no tengan relación con la tarea.
 
