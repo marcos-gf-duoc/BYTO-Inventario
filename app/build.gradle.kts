@@ -1,10 +1,20 @@
 import java.util.Properties
 
-/** Lee local.properties (no se sube a git): ahí cada integrante puede poner su IP. */
-fun localProperties(): Properties = Properties().apply {
-    val archivo = rootProject.file("local.properties")
+/** Lee un archivo .properties de la raíz del proyecto (vacío si no existe). */
+fun propiedades(nombre: String): Properties = Properties().apply {
+    val archivo = rootProject.file(nombre)
     if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
+
+/** local.properties (no se sube a git): ahí cada integrante puede poner su IP. */
+fun localProperties(): Properties = propiedades("local.properties")
+
+/**
+ * keystore.properties (no se sube a git): contraseñas del almacén de firma del APK.
+ * Las contraseñas nunca se escriben en este archivo, que sí está en el repositorio.
+ */
+val firma = propiedades("keystore.properties")
+val hayFirma = firma.getProperty("storeFile") != null
 
 plugins {
     alias(libs.plugins.android.application)
@@ -25,8 +35,9 @@ android {
         applicationId = "com.byto.inventario"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // EFT: segunda versión publicada del MVP (la E2 fue la 1.0).
+        versionCode = 2
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -42,15 +53,35 @@ android {
         buildConfigField("String", "URL_FERIADOS", "\"https://date.nager.at/\"")
     }
 
+    // Firma del APK de release (pauta del EFT: APK firmado con .jks).
+    // El .jks está en keystore/; las contraseñas, en keystore.properties (ignorado por git).
+    signingConfigs {
+        if (hayFirma) {
+            create("release") {
+                storeFile = rootProject.file(firma.getProperty("storeFile"))
+                storePassword = firma.getProperty("storePassword")
+                keyAlias = firma.getProperty("keyAlias")
+                keyPassword = firma.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Registra qué código recorren las pruebas unitarias, para el reporte de JaCoCo.
             enableUnitTestCoverage = true
         }
         release {
+            if (hayFirma) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                // Sin keystore.properties (por ejemplo, un clon nuevo) se genera sin firma y se avisa.
+                logger.warn("keystore.properties no existe: el APK de release quedará SIN FIRMA.")
+            }
+            // R8 reduce y optimiza el APK. Se optimiza toda la app (sin "packageScope"): limitarlo a
+            // androidx/kotlin dejaba clases inaccesibles y el APK se caía al abrir Room.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }

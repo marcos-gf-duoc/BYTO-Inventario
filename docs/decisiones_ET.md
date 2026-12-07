@@ -116,3 +116,24 @@ Se agregan al conjunto de E2 (los PIN ficticios se escriben solo en la carga ini
 - Respaldo: la respuesta se guarda en la tabla `feriados` de Room (versión 2 de la base). Sin conexión se muestra el último dato guardado con el aviso "Dato guardado". Si no hay ninguno, un aviso discreto. Los feriados no son datos de un usuario: no se borran al cerrar sesión.
 - Con 7 días o menos, la tarjeta se destaca (color y texto) con "Planifica la reposición antes del feriado". La lógica (próximo feriado, días que faltan, si está cerca) es pura, en `domain/Feriados`.
 - La tarjeta indica la fuente de los datos ("Fuente: Nager.Date").
+
+## APK firmado (fase 8)
+| Pieza | Dónde | ¿En git? |
+|---|---|---|
+| APK firmado | `release/BYTO-v2.0-release.apk` (versión 2.0, código 2) | Sí |
+| Almacén de firma | `keystore/byto-release.jks` (PKCS12, alias `byto`, RSA 4096, válido ~27 años) | Sí (lo exige la pauta; exclusivo del MVP académico) |
+| Contraseñas | `keystore.properties` en la raíz | **No** (ignorado). Plantilla: `keystore.properties.ejemplo`. La contraseña va en la guía de demostración |
+| Configuración | `app/build.gradle.kts` (`signingConfigs`) y `app/src/main/keepRules/rules.keep` (reglas de R8) | Sí |
+
+Cómo se generó (para explicarlo en la defensa):
+1. `keytool -genkeypair -storetype PKCS12 -keystore keystore/byto-release.jks -alias byto -keyalg RSA -keysize 4096 -validity 10000` con un certificado de datos ficticios (`CN=BYTO MVP Academico, O=BYTO (organizacion ficticia), C=CL`).
+2. Las contraseñas se escribieron en `keystore.properties`; `build.gradle.kts` las lee desde ahí. Si el archivo no existe, el APK de release se genera sin firma y Gradle lo avisa.
+3. `gradlew assembleRelease` compila con R8 (reduce y optimiza el código) y firma el APK (esquema v2, suficiente desde Android 7; `minSdk` es 26).
+4. Verificación: `apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk`.
+5. También se puede hacer desde Android Studio: *Build › Generate Signed App Bundle or APK › APK*, eligiendo el mismo `.jks`.
+
+Problemas que aparecieron al probar el APK de release en el emulador (por eso siempre se prueba el release, no solo el debug):
+- **El APK se caía al abrir Room.** La plantilla limitaba la optimización de R8 a `androidx`/`kotlin` (`packageScope`) y dejaba una clase inaccesible. Solución: optimizar toda la app.
+- **El escáner se caía al abrir la cámara.** R8 alteraba clases internas de ML Kit y CameraX, que se crean por reflexión. Solución: reglas `-keep` para esas librerías (y para los DTO de Gson).
+- Para leer un error ofuscado se usa `app/build/outputs/mapping/release/mapping.txt` (el "diccionario" de nombres que genera R8).
+- El APK de release y el de depuración están firmados con claves distintas: para pasar de uno a otro en el mismo teléfono hay que desinstalar el anterior.

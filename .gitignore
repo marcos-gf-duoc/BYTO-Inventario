@@ -24,3 +24,6 @@ docs/BYTO_mockups_1080x2400/
 docs/*.pdf
 # Pauta, rúbricas, guías y plantilla del Examen Final Transversal (ET)
 docs/docs - ET Aplicaciones Moviles/
+
+# Contraseñas del almacén de firma del APK: nunca se suben (el .jks sí, porque la pauta lo exige).
+keystore.properties

@@ -28,7 +28,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [ ] Backend propio con CRUD y endpoints · [ ] almacenamiento local y externo justificados
 - [x] API externa pública vía Retrofit (feriados)
 - [x] 2 o más recursos nativos · [x] formularios validados · [x] animaciones · [x] estado desacoplado
-- [x] Pruebas ≥ 80 % (93,1 %) · [ ] APK firmado · [ ] README completo · [ ] personalización visual revisada
+- [x] Pruebas ≥ 80 % (93,1 %) · [x] APK firmado · [ ] README completo · [ ] personalización visual revisada
 
 ## Decisiones
 | # | Tema | Decisión |
@@ -101,9 +101,9 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [~] 7.4 Reporte JaCoCo: **93,1 % de líneas, 75,9 % de ramas, 247 pruebas** (2026-12-07); falta la captura para el README (fase 9)
 
 ### Fase 8 · APK firmado
-- [ ] 8.1 Crear `.jks`, `keystore.properties` ignorado y `signingConfig` en `build.gradle.kts`
-- [ ] 8.2 Generar el APK de release, revisar las reglas de R8 y probarlo en el emulador
-- [ ] 8.3 Dejar el APK y el `.jks` en la carpeta indicada en el README
+- [x] 8.1 Crear `.jks`, `keystore.properties` ignorado y `signingConfig` en `build.gradle.kts`
+- [x] 8.2 Generar el APK de release, revisar las reglas de R8 y probarlo en el emulador (se corrigieron 2 caídas de R8)
+- [x] 8.3 APK en `release/BYTO-v2.0-release.apk` y `.jks` en `keystore/` (falta citarlos en el README, fase 9)
 
 ### Fase 9 · Documentación y presentación
 - [ ] 9.1 README con todo lo exigido (endpoints propios y externos, APK, `.jks`, cómo ejecutar app y backend, commits por persona)
