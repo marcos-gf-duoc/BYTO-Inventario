@@ -122,7 +122,9 @@ public class AuthController {
 
         Usuario usuario = encontrado.get();
         boolean sinCodigo = usuario.getCodigoRecuperacion() == null;
-        boolean noCoincide = !usuario.getCodigoRecuperacion().equals(datos.codigo().trim());
+        // Si no hay código pendiente no se compara: llamar equals sobre null lanzaría
+        // NullPointerException y el servidor respondería 500 en vez de 400.
+        boolean noCoincide = sinCodigo || !usuario.getCodigoRecuperacion().equals(datos.codigo().trim());
         boolean vencido = usuario.getCodigoExpira() == null
                 || usuario.getCodigoExpira().isBefore(LocalDateTime.now());
 
