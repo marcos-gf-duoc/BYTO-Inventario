@@ -64,11 +64,11 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 0.5 Crear `docs/decisiones_ET.md` con roles, flujos y almacenamiento local frente al externo
 
 ### Fase 1 · Backend Spring Boot (`backend/`)
-- [~] 1.1 Estructura del proyecto, base de datos y datos iniciales iguales a `DatosSinteticos` (PIN con BCrypt) → `usuarios` listo; falta `inventario`
+- [x] 1.1 Estructura del proyecto, base de datos y datos iniciales iguales a `DatosSinteticos` (PIN con BCrypt)
 - [x] 1.2 Usuarios: login, registro, aprobación, restablecimiento de PIN, perfil, CRUD del Administrador (32 pruebas)
-- [ ] 1.3 Inventario: ubicaciones, productos, existencias, movimientos (con las reglas de `ReglasInventario`), alertas y tablero
-- [ ] 1.4 Errores con el formato del contrato, autorización por rol y pruebas del backend
-- [ ] 1.5 Actualizar `docs/arquitectura_API.md` con los endpoints definitivos
+- [x] 1.3 Inventario: ubicaciones, productos, existencias, movimientos (reglas con herencia y polimorfismo: `ReglaMovimiento`), alertas y tablero (29 pruebas)
+- [x] 1.4 Errores con el formato del contrato, autorización por rol y pruebas del backend (61 pruebas en total)
+- [x] 1.5 Actualizar `docs/arquitectura_API.md` con los endpoints definitivos
 
 ### Fase 2 · Conexión de la app con el backend
 - [ ] 2.1 Retrofit, permiso `INTERNET` y `network_security_config` (solo `10.0.2.2` sin HTTPS)

@@ -1,4 +1,4 @@
-# BYTO — Arquitectura y contrato de la API (Entrega 2)
+# BYTO — Arquitectura y contrato de la API (Entrega 2 y EFT)
 
 Confirmado por el estudiante:
 - **Etapa (c)**: Navigation Compose, retardo simulado (~300 ms) e interruptor de "sin conexión".
@@ -52,7 +52,11 @@ com.byto.inventario
 | CameraX (core, camera2, lifecycle, view) | Mostrar la cámara y entregar imágenes al lector | E2 | Aprobada |
 | ML Kit Barcode Scanning (modelo incluido) | Detectar códigos en las imágenes, sin conexión (la app solo acepta EAN-13) | E2 | Aprobada |
 | Core SplashScreen (`androidx.core:core-splashscreen`) | Splash del sistema al abrir la app, igual en todas las versiones de Android | E2 | Aprobada |
-| Retrofit + convertidor JSON | Llamar a la API REST | Futuro | A decidir |
+| Retrofit + convertidor JSON | Llamar a los microservicios y a la API de feriados | EFT | Aprobada (se agrega en la fase 2) |
+| MockK (pruebas) | Dobles de prueba de interfaces (repositorios) para probar ViewModels sin red ni base de datos | EFT | Incluida |
+| JaCoCo (plugin de Gradle) | Reporte de cobertura de las pruebas unitarias (meta: 80 %) | EFT | Incluido |
+| Backend: Spring Boot Web MVC, Data JPA, Validation, H2, RestClient | Microservicios, base de datos y validación de los JSON | EFT | Incluidas |
+| Backend: Spring Security Crypto | Hash BCrypt de los PIN (sin el resto de Spring Security) | EFT | Incluida |
 
 La vibración y el guardado de archivos usan APIs propias de Android (`Vibrator` y "Guardar como" del sistema) y no requieren librerías.
 
@@ -67,30 +71,62 @@ No se piden otros permisos. El CSV se guarda con el selector del sistema, que no
 ## Convenciones del contrato
 - Base: `/api/v1`. JSON en camelCase. Enums en MAYÚSCULAS.
 - Fechas: ISO-8601 en UTC, por ejemplo `2026-10-16T13:10:00Z`. La hora del movimiento la asigna el servidor, no el teléfono.
-- Errores: `{ "codigo": "STOCK_INSUFICIENTE", "mensaje": "La salida (5) supera el stock actual (3)." }`
-- Códigos HTTP: 200 OK, 201 creado, 400 datos inválidos, 404 no existe, 409 conflicto de regla (por ejemplo, ubicación inactiva).
-- Autenticación: en E2 el login pide ID de usuario y PIN de 6 dígitos, y el repositorio local los verifica (endpoint 13). Cuando exista el backend, el servidor verificará las credenciales, devolverá un token y obtendrá el operador desde la sesión o el token, no desde el cuerpo de la petición.
+- Errores: `{ "codigo": "STOCK_INSUFICIENTE", "mensaje": "..." }`.
+- Códigos HTTP: 200 OK, 201 creado, 202 aceptado, 204 sin contenido, 400 datos inválidos, 401 sin sesión válida, 403 el perfil no lo permite, 404 no existe, 409 conflicto con una regla, 503 otro microservicio no responde.
+- **Autenticación (EFT):** `POST /api/v1/sesion` devuelve un token aleatorio; la app lo envía en cada petición como `Authorization: Bearer <token>`. El microservicio de inventario no guarda usuarios: valida el token con `GET /api/v1/sesion` del de usuarios y así conoce el ID, el perfil y las ubicaciones de quien llama. El operador de un movimiento sale de la sesión, nunca del cuerpo.
+
+## Backend (EFT)
+Dos microservicios Spring Boot 4.2 (Java 21), cada uno con su propia base H2 en archivo (`datos/`, ignorada por git):
+
+| Microservicio | Carpeta | Puerto | Responsabilidad |
+|---|---|---|---|
+| Usuarios | `backend/usuarios` | 8081 | Cuentas, PIN (hash BCrypt), sesiones, registro, recuperación, perfil y administración |
+| Inventario | `backend/inventario` | 8082 | Ubicaciones, catálogo, existencias, movimientos, alertas y tablero |
+
+Capas de cada uno: `controlador` (rutas HTTP) → `servicio` (reglas y permisos) → `repositorio` (Spring Data JPA) → `modelo` (entidades = tablas). Los errores son una jerarquía (`ErrorNegocio` y sus subclases), que `ManejadorErrores` convierte en el JSON de error.
+
+Desde el emulador, el computador se alcanza en `10.0.2.2`: `http://10.0.2.2:8081` y `http://10.0.2.2:8082`.
 
 ## Endpoints
-En E2 no hay servidor: cada endpoint corresponde a una función de `InventarioRepository`, que implementa el repositorio local. La columna "E2" indica si la app ya lo usa.
 
-| # | Método y ruta | Para qué | Perfil | E2 |
-|---|---|---|---|---|
-| 1 | `GET /usuarios/demo` | Lista de usuarios ficticios, sin PIN (filtro de operador del historial) | Encargado, Gerente | Sí |
-| 2 | `GET /ubicaciones?usuarioId=` | Ubicaciones asignadas al usuario (todas si es Gerente) | Todos | Sí |
-| 3 | `PATCH /ubicaciones/{id}` | Habilitar o deshabilitar una ubicación `{ "estado": "ACTIVA" }` | Gerente | Sí |
-| 4 | `GET /ubicaciones/{id}/existencias?q=&estado=` | Inventario de una ubicación con búsqueda y filtro (NORMAL, BAJO, CRITICO, SIN_STOCK) | Operador, Encargado, Gerente | Sí |
-| 5 | `GET /ubicaciones/{id}/existencias/{codigoInterno}` | Detalle de un producto en esa ubicación | Todos | Sí |
-| 6 | `GET /productos/ean/{ean}` | Buscar producto por código de barras | Operador | Sí (búsqueda manual P08 y escáner P17) |
-| 7 | `POST /movimientos` | Registrar entrada, salida, ajuste o conteo | Operador | Sí |
-| 8 | `GET /movimientos?ubicacionId=&usuarioId=&tipo=&desde=&hasta=` | Historial y auditoría filtrable (Caso §4.1) | Gerente; Encargado (sus ubicaciones); Operador (propios) | Sí |
-| 9 | `GET /alertas?ubicacionId=&tipo=&estado=` | Alertas abiertas o cerradas | Todos (según asignación) | Sí |
-| 10 | `POST /alertas/reposicion` | Declarar reposición `{ "ubicacionId", "codigoInterno", "observacion" }` (observación opcional) | Encargado | Sí |
-| 11 | `PATCH /alertas/{id}` | Marcar descalce como revisado `{ "estado": "REVISADA" }` | Encargado, Gerente | Sí |
-| 12 | `GET /tablero` | Resumen: totales por ubicación y alertas abiertas | Gerente | Sí |
-| 13 | `POST /sesion` | Iniciar sesión `{ "usuarioId", "pin" }`; devuelve el usuario | Todos | Sí (login P01) |
+### Microservicio de usuarios (8081)
+| Método y ruta | Para qué | Quién |
+|---|---|---|
+| `POST /api/v1/sesion` | Iniciar sesión `{ "usuarioId", "pin" }` → `{ "token", "usuario" }` | Todos |
+| `GET /api/v1/sesion` | Dueño del token (lo usa también el microservicio de inventario) | Con sesión |
+| `DELETE /api/v1/sesion` | Cerrar sesión | Con sesión |
+| `POST /api/v1/usuarios/registro` | Registro `{ "perfil", "etiqueta", "pin", "pinConfirmacion" }` → cuenta PENDIENTE con su ID | Sin sesión |
+| `POST /api/v1/usuarios/recuperacion` | Pedir un PIN temporal `{ "usuarioId" }` (202 siempre) | Sin sesión |
+| `GET /api/v1/perfil` | Ver el perfil propio | Con sesión |
+| `PUT /api/v1/perfil` | Cambiar la etiqueta `{ "etiqueta" }` | Con sesión |
+| `PUT /api/v1/perfil/pin` | Cambiar el PIN `{ "pinActual", "pinNuevo", "pinConfirmacion" }` | Con sesión |
+| `GET /api/v1/usuarios/operadores` | IDs de operadores activos (filtro del historial) | Encargado, Gerente |
+| `GET /api/v1/usuarios?estado=&solicitudesPin=` | Listar cuentas (por estado, o las que pidieron PIN) | Administrador |
+| `GET /api/v1/usuarios/{id}` | Ver una cuenta | Administrador |
+| `PUT /api/v1/usuarios/{id}` | Aprobar, desactivar o reactivar y asignar ubicaciones `{ "estado", "ubicacionesIds", "ubicacionesConsultaIds" }` | Administrador |
+| `DELETE /api/v1/usuarios/{id}` | Rechazar (borrar) una solicitud pendiente | Administrador |
+| `POST /api/v1/usuarios/{id}/pin-temporal` | Generar un PIN temporal (se muestra una vez) | Administrador |
 
-La exportación CSV (P15) no es un endpoint: la app arma el archivo con los datos que ya obtiene de los endpoints 4, 8 y 9 (Caso §3.4: "se simulará localmente").
+### Microservicio de inventario (8082)
+| # | Método y ruta | Para qué | Quién |
+|---|---|---|---|
+| 2 | `GET /api/v1/ubicaciones` | Ubicaciones del usuario (todas para Gerente y Administrador) | Con sesión |
+| 3 | `PATCH /api/v1/ubicaciones/{id}` | Activar o desactivar `{ "activa": false }` | **Administrador** |
+| 4 | `GET /api/v1/ubicaciones/{id}/existencias?q=&estado=` | Inventario con búsqueda (sin tildes) y filtro de estado | Operador, Encargado, Gerente (sus ubicaciones) |
+| 5 | `GET /api/v1/ubicaciones/{id}/existencias/{codigoInterno}` | Detalle de un producto en esa ubicación | Ídem |
+| 6 | `GET /api/v1/productos/ean/{ean}` | Producto por código de barras (404 si no existe) | Con sesión |
+| — | `GET /api/v1/productos` | Catálogo completo (nombres para historial y reportes) | Con sesión |
+| 7 | `POST /api/v1/movimientos` | Registrar entrada, salida, ajuste o conteo | Operador (sus tiendas activas) |
+| 8 | `GET /api/v1/movimientos?ubicacionId=&usuarioId=&tipo=&desde=&hasta=` | Historial | Gerente todo; Encargado sus ubicaciones; Operador los propios |
+| 9 | `GET /api/v1/alertas?ubicacionId=&tipo=&estado=` | Alertas | Operador, Encargado, Gerente (sus ubicaciones) |
+| 10 | `POST /api/v1/alertas/reposicion` | Declarar reposición `{ "ubicacionId", "codigoInterno", "observacion" }` | Encargado (tiendas que abastece) |
+| 11 | `PATCH /api/v1/alertas/{id}` | Marcar descalce revisado `{ "estado": "REVISADA" }` | Encargado, Gerente |
+| 12 | `GET /api/v1/tablero` | Totales por ubicación y alertas abiertas | Gerente |
+
+### API externa
+| Método y ruta | Para qué |
+|---|---|
+| `GET https://date.nager.at/api/v3/PublicHolidays/{año}/CL` | Feriados de Chile (Nager.Date, pública, sin clave): tarjeta "Próximo feriado" del Encargado y el Gerente |
 
 ## Ejemplo: registrar un conteo
 Petición `POST /api/v1/movimientos`
@@ -171,15 +207,24 @@ Tipos de apoyo (en `data/model/`):
 | `NO_ENCONTRADO` | 404 | Usuario, ubicación, existencia o alerta inexistente |
 | `PIN_INCORRECTO` | 401 | El PIN no corresponde al usuario (login) |
 | `CANTIDAD_INVALIDA` | 400 | Cantidad fuera de lo permitido para el tipo de movimiento |
-| `STOCK_INSUFICIENTE` | 400 | Salida mayor que el stock actual |
+| `STOCK_INSUFICIENTE` | 409 | Salida mayor que el stock actual |
 | `MOTIVO_OBLIGATORIO` | 400 | Ajuste sin motivo |
-| `STOCK_NEGATIVO` | 400 | Ajuste que deja el stock bajo 0 |
+| `STOCK_NEGATIVO` | 409 | Ajuste que deja el stock bajo 0 |
 | `OBSERVACION_MUY_LARGA` | 400 | Observación de más de 200 caracteres |
 | `UBICACION_INACTIVA` | 409 | Movimiento en una ubicación deshabilitada |
 | `UBICACION_SIN_STOCK` | 409 | Movimiento en Casa Matriz |
-| `UBICACION_NO_ES_TIENDA` | 409 | Reposición declarada fuera de una tienda |
+| `UBICACION_NO_ES_TIENDA` | 400 | Reposición declarada fuera de una tienda |
 | `REPOSICION_YA_ABIERTA` | 409 | Ya existe una reposición abierta de ese producto en esa tienda |
 | `ALERTA_NO_REVISABLE` | 409 | Se intenta revisar algo que no es un descalce abierto |
+| `DATOS_INVALIDOS` | 400 | Falta un campo obligatorio o tiene mal formato (backend) |
+| `SIN_SESION`, `SESION_INVALIDA`, `SESION_EXPIRADA` | 401 | Falta el token, no existe o venció (12 horas) |
+| `SIN_PERMISO` | 403 | El perfil o las ubicaciones del usuario no permiten la acción |
+| `CUENTA_PENDIENTE`, `CUENTA_INACTIVA` | 403 | Login de una cuenta sin aprobar o desactivada |
+| `PERFIL_NO_PERMITIDO`, `PIN_NO_COINCIDE`, `PIN_REPETIDO` | 400 | Registro o cambio de PIN inválido |
+| `UBICACIONES_OBLIGATORIAS`, `UBICACION_INVALIDA` | 400 | El Administrador aprueba sin ubicaciones o con una que no corresponde al perfil |
+| `USUARIO_PROTEGIDO`, `SOLO_PENDIENTES`, `CUENTA_NO_ACTIVA` | 409 | Reglas de administración de cuentas |
+| `RANGO_FECHAS_INVALIDO` | 400 | "Desde" posterior a "Hasta" en el historial |
+| `USUARIOS_NO_DISPONIBLE` | 503 | El microservicio de inventario no logra hablar con el de usuarios |
 
 ### Efectos de `registrarMovimiento` sobre las alertas
 1. Conteo con diferencia → abre un `DESCALCE` con `diferencia = contado − sistema`.
