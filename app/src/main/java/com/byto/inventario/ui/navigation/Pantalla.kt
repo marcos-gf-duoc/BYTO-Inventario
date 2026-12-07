@@ -46,7 +46,10 @@ enum class Pantalla(
     EXPORTAR_REPORTE("exportar_reporte", "P15", R.string.titulo_p15),
     SIN_CONEXION("sin_conexion", "P16", R.string.titulo_p16),
     // Nueva en E2 (sin mockup): se abre desde P08 y le devuelve el código leído.
-    ESCANEAR_CODIGO("escanear_codigo", "P17", R.string.titulo_p17);
+    ESCANEAR_CODIGO("escanear_codigo", "P17", R.string.titulo_p17),
+
+    // Nueva en la EFT: se abre desde el login, antes de tener sesión.
+    REGISTRO("registro", "P18", R.string.titulo_p18);
 
     companion object {
         // Nombres de los argumentos, compartidos por las rutas y los ViewModels que los leen.
@@ -85,7 +88,7 @@ enum class Pantalla(
             "&$ARG_CERRADAS=${cerradas.joinToString(",")}"
 
         /** Pantallas sin barras: aún no hay sesión, o no se puede usar la app. */
-        val sinBarras = setOf(SPLASH, LOGIN, SELECCION_UBICACION, SIN_CONEXION)
+        val sinBarras = setOf(SPLASH, LOGIN, REGISTRO, SELECCION_UBICACION, SIN_CONEXION)
 
         /**
          * Barra superior, pero sin barra inferior: formularios a pantalla completa (como en el

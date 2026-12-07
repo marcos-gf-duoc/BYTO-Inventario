@@ -9,6 +9,7 @@ import com.byto.inventario.BytoApp
 import com.byto.inventario.ui.navigation.SesionViewModel
 import com.byto.inventario.ui.screens.alertas.AlertasViewModel
 import com.byto.inventario.ui.screens.buscar.BuscarCodigoViewModel
+import com.byto.inventario.ui.screens.cuenta.RegistroViewModel
 import com.byto.inventario.ui.screens.detalle.DetalleProductoViewModel
 import com.byto.inventario.ui.screens.escaner.EscanearCodigoViewModel
 import com.byto.inventario.ui.screens.exportar.ExportarReporteViewModel
@@ -40,6 +41,7 @@ object FabricaViewModels {
             val c = contenedor()
             LoginViewModel(c.cuentaRepository, c.inventarioRepository, c.sesionRepository, c.simuladorConexion)
         }
+        initializer { RegistroViewModel(contenedor().cuentaRepository) }
         initializer {
             val c = contenedor()
             SeleccionUbicacionViewModel(c.inventarioRepository, c.sesionRepository)

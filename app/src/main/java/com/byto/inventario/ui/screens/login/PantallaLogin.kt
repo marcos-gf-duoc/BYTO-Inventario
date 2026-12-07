@@ -20,6 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,6 +52,7 @@ import com.byto.inventario.ui.theme.BYTOTheme
 @Composable
 fun PantallaLogin(
     alIngresar: () -> Unit,
+    alRegistrarse: () -> Unit,
     alSinConexion: () -> Unit,
     viewModel: LoginViewModel = viewModel(factory = FabricaViewModels.Factory)
 ) {
@@ -74,6 +76,7 @@ fun PantallaLogin(
         alCambiarCorreo = viewModel::cambiarCorreo,
         alCambiarPassword = viewModel::cambiarPassword,
         alIngresar = viewModel::ingresar,
+        alRegistrarse = alRegistrarse,
         alMantenerTitulo = viewModel::alternarConexionSimulada
     )
 }
@@ -84,6 +87,7 @@ private fun ContenidoLogin(
     alCambiarCorreo: (String) -> Unit,
     alCambiarPassword: (String) -> Unit,
     alIngresar: () -> Unit,
+    alRegistrarse: () -> Unit,
     alMantenerTitulo: () -> Unit
 ) {
     // El formulario se desplaza (el teclado tapa parte de la pantalla); el botón queda fijo abajo.
@@ -184,6 +188,10 @@ private fun ContenidoLogin(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            // Quien no tiene cuenta la crea en P18 y vuelve aquí a iniciar sesión.
+            TextButton(onClick = alRegistrarse, enabled = !estado.ingresando) {
+                Text(stringResource(R.string.login_crear_cuenta))
+            }
         }
 
         Button(
@@ -230,6 +238,7 @@ private fun ContenidoLoginPreview() {
             alCambiarCorreo = {},
             alCambiarPassword = {},
             alIngresar = {},
+            alRegistrarse = {},
             alMantenerTitulo = {}
         )
     }

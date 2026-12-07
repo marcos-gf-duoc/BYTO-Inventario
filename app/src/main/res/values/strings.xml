@@ -26,6 +26,7 @@
     <string name="titulo_p15">Exportar reporte</string>
     <string name="titulo_p16">Sin conexión</string>
     <string name="titulo_p17">Escanear código</string>
+    <string name="titulo_p18">Crear cuenta</string>
 
     <!-- Barras -->
     <string name="accion_volver">Volver</string>
@@ -68,6 +69,40 @@
     <string name="login_error_password_corta">La contraseña tiene al menos %1$d caracteres.</string>
     <string name="login_error_credenciales">Correo o contraseña incorrectos.</string>
     <string name="login_error_general">No se pudo iniciar sesión. Intenta de nuevo.</string>
+
+    <!-- Errores comunes de los formularios de cuenta (P18 y los que vienen) -->
+    <string name="cuenta_error_nombre_obligatorio">Escribe tu nombre.</string>
+    <string name="cuenta_error_correo_obligatorio">Escribe tu correo.</string>
+    <string name="cuenta_error_correo_invalido">El correo no es válido. Revisa que tenga @ y un dominio.</string>
+    <string name="cuenta_error_correo_duplicado">Ya existe una cuenta con ese correo.</string>
+    <string name="cuenta_error_correo_no_registrado">No hay una cuenta con ese correo.</string>
+    <string name="cuenta_error_password_obligatoria">Escribe una contraseña.</string>
+    <string name="cuenta_error_password_corta">La contraseña tiene al menos %1$d caracteres.</string>
+    <string name="cuenta_error_password_larga">La contraseña tiene como máximo %1$d caracteres.</string>
+    <string name="cuenta_error_confirmacion">Las contraseñas no coinciden.</string>
+    <string name="cuenta_error_codigo_obligatorio">Escribe el código que recibiste.</string>
+    <string name="cuenta_error_codigo_incompleto">El código tiene %1$d dígitos.</string>
+    <string name="cuenta_error_codigo_rechazado">El código no es correcto o ya venció.</string>
+    <string name="cuenta_error_password_actual_obligatoria">Escribe tu contraseña actual.</string>
+    <string name="cuenta_error_password_actual_incorrecta">La contraseña actual no es correcta.</string>
+
+    <!-- P18 Crear cuenta -->
+    <string name="registro_titulo">Crear una cuenta</string>
+    <string name="registro_instruccion">Completa tus datos para usar BYTO.</string>
+    <string name="registro_campo_nombre">Nombre</string>
+    <string name="registro_ejemplo_nombre">Por ejemplo, Ana Pérez</string>
+    <string name="registro_campo_correo">Correo</string>
+    <string name="registro_campo_password">Contraseña</string>
+    <string name="registro_campo_confirmacion">Repetir contraseña</string>
+    <string name="registro_ayuda">Las cuentas nuevas quedan con el perfil Operador. Un administrador puede cambiarlo después.</string>
+    <string name="registro_crear">Crear cuenta</string>
+    <string name="registro_creando">Creando cuenta…</string>
+    <string name="registro_creada_titulo">Cuenta creada</string>
+    <string name="registro_creada_detalle">%1$s ya puede iniciar sesión con el perfil Operador.</string>
+    <string name="registro_ir_login">Ir a iniciar sesión</string>
+    <string name="registro_volver">Volver a iniciar sesión</string>
+    <string name="registro_error_general">No se pudo crear la cuenta. Intenta de nuevo.</string>
+    <string name="login_crear_cuenta">¿No tienes cuenta? Crear una</string>
     <string name="demo_sin_conexion_activa">Modo demo: conexión simulada cortada. Mantén presionado el título para restablecerla.</string>
 
     <!-- P02 Selección de ubicación -->

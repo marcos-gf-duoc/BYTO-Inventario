@@ -35,6 +35,7 @@ import com.byto.inventario.ui.components.BarraSuperior
 import com.byto.inventario.ui.components.SeccionInferior
 import com.byto.inventario.ui.screens.alertas.PantallaAlertas
 import com.byto.inventario.ui.screens.buscar.PantallaBuscarCodigo
+import com.byto.inventario.ui.screens.cuenta.PantallaRegistro
 import com.byto.inventario.ui.screens.detalle.PantallaDetalleProducto
 import com.byto.inventario.ui.screens.escaner.PantallaEscanearCodigo
 import com.byto.inventario.ui.screens.exportar.PantallaExportarReporte
@@ -165,6 +166,14 @@ fun BytoNavegacion(
             composable(Pantalla.LOGIN.ruta) {
                 PantallaLogin(
                     alIngresar = { navController.navigate(Pantalla.SELECCION_UBICACION.ruta) },
+                    alRegistrarse = { navController.navigate(Pantalla.REGISTRO.ruta) },
+                    alSinConexion = irASinConexion
+                )
+            }
+            composable(Pantalla.REGISTRO.ruta) {
+                // Se apila sobre el login: al volver, la persona inicia sesión con su cuenta nueva.
+                PantallaRegistro(
+                    alVolver = { navController.navigateUp() },
                     alSinConexion = irASinConexion
                 )
             }
