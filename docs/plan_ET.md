@@ -28,7 +28,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [ ] Backend propio con CRUD y endpoints · [ ] almacenamiento local y externo justificados
 - [x] API externa pública vía Retrofit (feriados)
 - [x] 2 o más recursos nativos · [x] formularios validados · [x] animaciones · [x] estado desacoplado
-- [ ] Pruebas ≥ 80 % · [ ] APK firmado · [ ] README completo · [ ] personalización visual revisada
+- [x] Pruebas ≥ 80 % (93,1 %) · [ ] APK firmado · [ ] README completo · [ ] personalización visual revisada
 
 ## Decisiones
 | # | Tema | Decisión |
@@ -95,10 +95,10 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 6.2 Tarjeta "Próximo feriado" en P04 y P05, con respaldo en Room y aviso "Dato guardado"
 
 ### Fase 7 · Pruebas al 80 %
-- [ ] 7.1 Pruebas MockK de todos los ViewModels
-- [ ] 7.2 Pruebas de repositorios (remoto con MockK, local)
-- [ ] 7.3 (Opcional) Una prueba de componente Compose con Robolectric (guía 3)
-- [ ] 7.4 Reporte JaCoCo ≥ 80 % y captura para el README
+- [x] 7.1 Pruebas MockK de todos los ViewModels (encontró y corrigió un error real: `async` sin `coroutineScope` cerraba la app ante una falla)
+- [x] 7.2 Pruebas de repositorios (remoto y compuesto con MockK; Room en la JVM con Robolectric)
+- [ ] 7.3 (Opcional) Una prueba de componente Compose con Robolectric (guía 3) — Robolectric ya está configurado
+- [~] 7.4 Reporte JaCoCo: **93,1 % de líneas, 75,9 % de ramas, 247 pruebas** (2026-12-07); falta la captura para el README (fase 9)
 
 ### Fase 8 · APK firmado
 - [ ] 8.1 Crear `.jks`, `keystore.properties` ignorado y `signingConfig` en `build.gradle.kts`

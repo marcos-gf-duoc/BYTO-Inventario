@@ -13,6 +13,7 @@ import com.byto.inventario.data.repository.SesionRepository
 import com.byto.inventario.data.repository.SinConexionException
 import com.byto.inventario.ui.navigation.Pantalla
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -72,22 +73,26 @@ class ConfirmacionViewModel(
         viewModelScope.launch {
             _estado.update { it.copy(cargando = true, error = false) }
             try {
-                val pedidoMovimientos = async {
-                    repositorio.obtenerMovimientos(FiltroMovimientos(ubicacionId = ubicacion.id))
-                }
-                val pedidoAlertas = async { repositorio.obtenerAlertas(ubicacionId = ubicacion.id) }
-                val movimiento = pedidoMovimientos.await().first { it.id == movimientoId }
-                val todas = pedidoAlertas.await()
-                val producto = repositorio.obtenerExistencia(ubicacion.id, movimiento.codigoInterno).producto
-
-                // Orden: nuevas, actualizadas y cerradas (como se leen de arriba abajo).
-                val alertas = CambioAlerta.entries.flatMap { cambio ->
-                    idsPorCambio.getValue(cambio).mapNotNull { id ->
-                        todas.find { it.id == id }?.let { AlertaConCambio(it, cambio) }
+                // coroutineScope: si un async falla, el error vuelve a este try/catch.
+                // Sin él, el error también se propagaría a viewModelScope y cerraría la app.
+                coroutineScope {
+                    val pedidoMovimientos = async {
+                        repositorio.obtenerMovimientos(FiltroMovimientos(ubicacionId = ubicacion.id))
                     }
-                }
-                _estado.update {
-                    it.copy(cargando = false, movimiento = movimiento, producto = producto, alertas = alertas)
+                    val pedidoAlertas = async { repositorio.obtenerAlertas(ubicacionId = ubicacion.id) }
+                    val movimiento = pedidoMovimientos.await().first { it.id == movimientoId }
+                    val todas = pedidoAlertas.await()
+                    val producto = repositorio.obtenerExistencia(ubicacion.id, movimiento.codigoInterno).producto
+
+                    // Orden: nuevas, actualizadas y cerradas (como se leen de arriba abajo).
+                    val alertas = CambioAlerta.entries.flatMap { cambio ->
+                        idsPorCambio.getValue(cambio).mapNotNull { id ->
+                            todas.find { it.id == id }?.let { AlertaConCambio(it, cambio) }
+                        }
+                    }
+                    _estado.update {
+                        it.copy(cargando = false, movimiento = movimiento, producto = producto, alertas = alertas)
+                    }
                 }
             } catch (e: SinConexionException) {
                 reintentarAlVolver = true

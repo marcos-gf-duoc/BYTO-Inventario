@@ -56,7 +56,8 @@ com.byto.inventario
 | Core SplashScreen (`androidx.core:core-splashscreen`) | Splash del sistema al abrir la app, igual en todas las versiones de Android | E2 | Aprobada |
 | Retrofit + convertidor JSON | Llamar a los microservicios y a la API de feriados | EFT | Aprobada (se agrega en la fase 2) |
 | MockK (pruebas) | Dobles de prueba de interfaces (repositorios) para probar ViewModels sin red ni base de datos | EFT | Incluida |
-| JaCoCo (plugin de Gradle) | Reporte de cobertura de las pruebas unitarias (meta: 80 %) | EFT | Incluido |
+| JaCoCo (plugin de Gradle) | Reporte de cobertura de las pruebas unitarias (meta: 80 %; `./gradlew jacocoTestReport`) | EFT | Incluido |
+| Robolectric + androidx.test:core (pruebas) | Simula Android en la JVM para probar Room sin emulador (guía 3) | EFT | Incluido |
 | Backend: Spring Boot Web MVC, Data JPA, Validation, H2, RestClient | Microservicios, base de datos y validación de los JSON | EFT | Incluidas |
 | Backend: Spring Security Crypto | Hash BCrypt de los PIN (sin el resto de Spring Security) | EFT | Incluida |
 

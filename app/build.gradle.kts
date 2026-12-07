@@ -62,6 +62,8 @@ android {
         // En las pruebas de JVM no existe Android: las llamadas como Log.w devuelven un valor
         // por defecto en vez de fallar (configuración de la guía 2 de pruebas del curso).
         unitTests.isReturnDefaultValues = true
+        // Robolectric (guía 3): permite usar recursos de Android en las pruebas de la JVM.
+        unitTests.isIncludeAndroidResources = true
     }
     buildFeatures {
         compose = true
@@ -103,6 +105,10 @@ dependencies {
     // MockK: crea dobles de prueba ("mocks") de interfaces como InventarioRepository, para probar
     // un ViewModel sin base de datos ni red y verificar qué llamadas hizo.
     testImplementation(libs.mockk)
+    // Robolectric: simula Android en la JVM. Se usa para probar Room (la copia local) sin
+    // emulador, así esas pruebas también cuentan en el reporte de cobertura de JaCoCo.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -114,6 +120,15 @@ dependencies {
 // Versión que entiende el Java con que corren las pruebas.
 jacoco {
     toolVersion = libs.versions.jacoco.get()
+}
+
+// Robolectric carga las clases de la app con su propio cargador; sin esta opción, JaCoCo no
+// registraría lo que ejecutan las pruebas de Room en la JVM (RoomEnJvmTest).
+tasks.withType<Test>().configureEach {
+    extensions.configure(JacocoTaskExtension::class) {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
+    }
 }
 
 /**

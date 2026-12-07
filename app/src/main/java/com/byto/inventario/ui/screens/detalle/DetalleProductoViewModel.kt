@@ -14,6 +14,7 @@ import com.byto.inventario.data.repository.SinConexionException
 import com.byto.inventario.domain.Permisos
 import com.byto.inventario.ui.navigation.Pantalla
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,17 +75,21 @@ class DetalleProductoViewModel(
                 )
             }
             try {
-                val pedidoDetalle = async { repositorio.obtenerExistencia(ubicacion.id, codigoInterno) }
-                val pedidoMovimientos = async {
-                    repositorio.obtenerMovimientos(FiltroMovimientos(ubicacionId = ubicacion.id))
-                }
-                val detalle = pedidoDetalle.await()
-                // El filtro de la API no tiene producto, así que se filtra aquí y se toman los 5 últimos.
-                val movimientos = pedidoMovimientos.await()
-                    .filter { it.codigoInterno == codigoInterno }
-                    .take(MAX_MOVIMIENTOS)
+                // coroutineScope: si un async falla, el error vuelve a este try/catch.
+                // Sin él, el error también se propagaría a viewModelScope y cerraría la app.
+                coroutineScope {
+                    val pedidoDetalle = async { repositorio.obtenerExistencia(ubicacion.id, codigoInterno) }
+                    val pedidoMovimientos = async {
+                        repositorio.obtenerMovimientos(FiltroMovimientos(ubicacionId = ubicacion.id))
+                    }
+                    val detalle = pedidoDetalle.await()
+                    // El filtro de la API no tiene producto, así que se filtra aquí y se toman los 5 últimos.
+                    val movimientos = pedidoMovimientos.await()
+                        .filter { it.codigoInterno == codigoInterno }
+                        .take(MAX_MOVIMIENTOS)
 
-                _estado.update { it.copy(cargando = false, detalle = detalle, movimientos = movimientos) }
+                    _estado.update { it.copy(cargando = false, detalle = detalle, movimientos = movimientos) }
+                }
             } catch (e: SinConexionException) {
                 _estado.update { it.copy(irASinConexion = true) }
             } catch (e: ReglaNegocioException) {

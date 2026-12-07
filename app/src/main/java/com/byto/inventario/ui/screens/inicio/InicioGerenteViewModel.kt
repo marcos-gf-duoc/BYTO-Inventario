@@ -12,6 +12,7 @@ import com.byto.inventario.data.repository.SesionRepository
 import com.byto.inventario.data.repository.SinConexionException
 import com.byto.inventario.domain.Fechas
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,26 +65,30 @@ class InicioGerenteViewModel(
         viewModelScope.launch {
             _estado.update { it.copy(cargando = it.error, gerenteId = usuario.id, error = false) }
             try {
-                // "Hoy" se mide en hora de Chile, aunque los movimientos se guarden en UTC.
-                val (desde, hasta) = Fechas.rangoDeHoyEnChile()
-                val pedidoTablero = async { repositorio.obtenerTablero() }
-                val pedidoMovimientos = async {
-                    repositorio.obtenerMovimientos(FiltroMovimientos(desde = desde, hasta = hasta))
-                }
-                val tablero = pedidoTablero.await()
-                val movimientosHoy = pedidoMovimientos.await()
+                // coroutineScope: si un async falla, el error vuelve a este try/catch.
+                // Sin él, el error también se propagaría a viewModelScope y cerraría la app.
+                coroutineScope {
+                    // "Hoy" se mide en hora de Chile, aunque los movimientos se guarden en UTC.
+                    val (desde, hasta) = Fechas.rangoDeHoyEnChile()
+                    val pedidoTablero = async { repositorio.obtenerTablero() }
+                    val pedidoMovimientos = async {
+                        repositorio.obtenerMovimientos(FiltroMovimientos(desde = desde, hasta = hasta))
+                    }
+                    val tablero = pedidoTablero.await()
+                    val movimientosHoy = pedidoMovimientos.await()
 
-                _estado.update {
-                    it.copy(
-                        cargando = false,
-                        ubicacionesActivas = tablero.resumenes.count { r -> r.ubicacion.activa },
-                        totalUbicaciones = tablero.resumenes.size,
-                        alertasAbiertas = tablero.totalAlertasAbiertas,
-                        movimientosHoy = movimientosHoy.size,
-                        resumenes = tablero.resumenes
-                            .filter { r -> r.alertasAbiertas > 0 }
-                            .sortedByDescending { r -> r.alertasAbiertas }
-                    )
+                    _estado.update {
+                        it.copy(
+                            cargando = false,
+                            ubicacionesActivas = tablero.resumenes.count { r -> r.ubicacion.activa },
+                            totalUbicaciones = tablero.resumenes.size,
+                            alertasAbiertas = tablero.totalAlertasAbiertas,
+                            movimientosHoy = movimientosHoy.size,
+                            resumenes = tablero.resumenes
+                                .filter { r -> r.alertasAbiertas > 0 }
+                                .sortedByDescending { r -> r.alertasAbiertas }
+                        )
+                    }
                 }
             } catch (e: SinConexionException) {
                 _estado.update { it.copy(irASinConexion = true) }
