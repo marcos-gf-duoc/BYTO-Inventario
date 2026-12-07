@@ -270,7 +270,7 @@ Para generarlo: copiar `keystore.properties.ejemplo` como `keystore.properties`,
 ## Trabajo colaborativo
 
 - **GitHub:** historial con commits técnicos de ambos integrantes; el EFT se desarrolló en la rama `eft` y se integra a `main` mediante pull request. Commits por persona: `git shortlog -sn --all`.
-- **Trello:** tablero con las tareas repartidas por fase — *[agregar el enlace al tablero]*.
+- **Trello:** tablero con las tareas repartidas por fase — [App Inventario Multitienda DSY1105](https://trello.com/b/iwxFG3TX/app-inventario-multitienda-dsy1105).
 - **Plan de trabajo:** [`docs/plan_ET.md`](docs/plan_ET.md), con las fases y su avance.
 
 ---
