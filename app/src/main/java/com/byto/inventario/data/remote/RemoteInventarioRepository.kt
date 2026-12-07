@@ -15,6 +15,8 @@ import com.byto.inventario.data.model.Ubicacion
 import com.byto.inventario.data.model.Usuario
 import com.byto.inventario.data.repository.InventarioRepository
 import com.byto.inventario.data.repository.ReglaNegocioException
+import com.byto.inventario.data.repository.SesionInvalidaException
+import com.byto.inventario.data.repository.SinPermisoException
 import com.byto.inventario.data.repository.SinConexionException
 import android.util.Log
 import com.google.gson.Gson
@@ -73,10 +75,15 @@ class RemoteInventarioRepository(
         } catch (j: JsonParseException) {
             null
         }
-        return ReglaNegocioException(
-            codigo = error?.codigo ?: "HTTP_${e.code()}",
-            mensaje = error?.mensaje ?: "El servidor respondió ${e.code()}."
-        )
+        val codigo = error?.codigo ?: "HTTP_${e.code()}"
+        val mensaje = error?.mensaje ?: "El servidor respondió ${e.code()}."
+        // Se elige la subclase según el código: así quien la atrapa sabe qué hacer (su "accion").
+        // Ojo: PIN_INCORRECTO también es 401, pero es un error del formulario, no una sesión vencida.
+        return when (codigo) {
+            in CODIGOS_SESION_INVALIDA -> SesionInvalidaException(codigo, mensaje)
+            "SIN_PERMISO" -> SinPermisoException(codigo, mensaje)
+            else -> ReglaNegocioException(codigo, mensaje)
+        }
     }
 
     // ---------- Sesión (microservicio de usuarios) ----------
@@ -168,5 +175,8 @@ class RemoteInventarioRepository(
 
     private companion object {
         const val ETIQUETA_LOG = "BYTO"
+
+        /** Códigos del backend que significan "la sesión ya no sirve". */
+        val CODIGOS_SESION_INVALIDA = setOf("SIN_SESION", "SESION_INVALIDA", "SESION_EXPIRADA")
     }
 }

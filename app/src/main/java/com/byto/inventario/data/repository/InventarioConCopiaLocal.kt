@@ -34,10 +34,14 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * Implementa también [SimuladorConexion]: el interruptor oculto de la demo fuerza el modo
  * "sin conexión" sin tener que apagar el backend.
+ *
+ * @param alSesionInvalida se llama si el backend dice que la sesión ya no sirve (token
+ * vencido): AppContainer la usa para cerrar la sesión y que la app vuelva al login.
  */
 class InventarioConCopiaLocal(
     private val remoto: InventarioRepository,
-    private val copia: LocalInventarioRepository
+    private val copia: LocalInventarioRepository,
+    private val alSesionInvalida: () -> Unit = {}
 ) : InventarioRepository, SimuladorConexion, OrigenDatos {
 
     @Volatile
@@ -45,6 +49,25 @@ class InventarioConCopiaLocal(
 
     private val _usandoCopiaLocal = MutableStateFlow(false)
     override val usandoCopiaLocal: StateFlow<Boolean> = _usandoCopiaLocal.asStateFlow()
+
+    /**
+     * Revisa cada error que pasa hacia los ViewModels. Polimorfismo: no pregunta de qué clase
+     * es el error, sino qué acción sugiere. Si es VOLVER_AL_LOGIN, borra la copia local y avisa
+     * para cerrar la sesión. El error sigue su camino: la pantalla igual se entera.
+     */
+    private suspend fun <T> vigilar(bloque: suspend () -> T): T = try {
+        bloque()
+    } catch (e: ErrorByto) {
+        if (e.accion == AccionSugerida.VOLVER_AL_LOGIN) {
+            try {
+                copia.vaciar()
+            } finally {
+                _usandoCopiaLocal.value = false
+                alSesionInvalida()
+            }
+        }
+        throw e
+    }
 
     /**
      * Lectura: backend primero y, si responde, se guarda una copia. Si no hay conexión, se usa
@@ -59,6 +82,15 @@ class InventarioConCopiaLocal(
         guardar: suspend (T) -> Unit = {},
         desdeCopia: suspend () -> T,
         vacioEsFaltante: Boolean = false
+    ): T = vigilar {
+        leerSinVigilar(desdeBackend, guardar, desdeCopia, vacioEsFaltante)
+    }
+
+    private suspend fun <T> leerSinVigilar(
+        desdeBackend: suspend () -> T,
+        guardar: suspend (T) -> Unit,
+        desdeCopia: suspend () -> T,
+        vacioEsFaltante: Boolean
     ): T {
         if (!sinConexion) {
             try {
@@ -87,9 +119,9 @@ class InventarioConCopiaLocal(
     }
 
     /** Escritura: solo con conexión. */
-    private suspend fun <T> escribir(bloque: suspend () -> T): T {
+    private suspend fun <T> escribir(bloque: suspend () -> T): T = vigilar {
         if (sinConexion) throw SinConexionException()
-        return bloque().also { _usandoCopiaLocal.value = false }
+        bloque().also { _usandoCopiaLocal.value = false }
     }
 
     // ---------- Sesión ----------

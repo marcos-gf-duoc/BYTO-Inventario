@@ -43,25 +43,14 @@ object ReglasInventario {
 
     /**
      * Stock que quedaría tras el movimiento. No valida: usar antes [validarMovimiento].
-     * En AJUSTE la cantidad trae su signo; en CONTEO lo contado reemplaza al stock.
+     * Cada tipo calcula a su manera (ver [ReglaMovimiento]).
      */
     fun calcularStockResultante(tipo: TipoMovimiento, stockActual: Int, cantidad: Int): Int =
-        when (tipo) {
-            TipoMovimiento.ENTRADA -> stockActual + cantidad
-            TipoMovimiento.SALIDA -> stockActual - cantidad
-            TipoMovimiento.AJUSTE -> stockActual + cantidad
-            TipoMovimiento.CONTEO -> cantidad
-        }
+        ReglaMovimiento.para(tipo).stockResultante(stockActual, cantidad)
 
-    /**
-     * Cantidad permitida según el tipo:
-     * entrada y salida > 0, ajuste ≠ 0 (con signo), conteo ≥ 0.
-     */
-    fun esCantidadValida(tipo: TipoMovimiento, cantidad: Int): Boolean = when (tipo) {
-        TipoMovimiento.ENTRADA, TipoMovimiento.SALIDA -> cantidad > 0
-        TipoMovimiento.AJUSTE -> cantidad != 0
-        TipoMovimiento.CONTEO -> cantidad >= 0
-    }
+    /** Cantidad permitida según el tipo: entrada y salida > 0, ajuste ≠ 0 (con signo), conteo ≥ 0. */
+    fun esCantidadValida(tipo: TipoMovimiento, cantidad: Int): Boolean =
+        ReglaMovimiento.para(tipo).cantidadValida(cantidad)
 
     /**
      * Revisa todas las reglas de un movimiento.
@@ -73,25 +62,5 @@ object ReglasInventario {
         cantidad: Int,
         motivo: String?,
         observacion: String?
-    ): ErrorValidacion? {
-        if (!esCantidadValida(tipo, cantidad)) return ErrorValidacion.CANTIDAD_INVALIDA
-
-        if (tipo == TipoMovimiento.SALIDA && cantidad > stockActual) {
-            return ErrorValidacion.STOCK_INSUFICIENTE
-        }
-
-        if (tipo == TipoMovimiento.AJUSTE) {
-            // isNullOrBlank: un motivo de puros espacios tampoco sirve.
-            if (motivo.isNullOrBlank()) return ErrorValidacion.MOTIVO_OBLIGATORIO
-            if (calcularStockResultante(tipo, stockActual, cantidad) < 0) {
-                return ErrorValidacion.STOCK_NEGATIVO
-            }
-        }
-
-        if (observacion != null && observacion.length > MAX_CARACTERES_OBSERVACION) {
-            return ErrorValidacion.OBSERVACION_MUY_LARGA
-        }
-
-        return null
-    }
+    ): ErrorValidacion? = ReglaMovimiento.para(tipo).validar(stockActual, cantidad, motivo, observacion)
 }

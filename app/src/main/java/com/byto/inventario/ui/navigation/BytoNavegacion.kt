@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -103,6 +104,14 @@ fun BytoNavegacion(
     }
     val irASinConexion = { navController.navigate(Pantalla.SIN_CONEXION.ruta) }
     val irALogin = { navController.navegarLimpiandoPila(Pantalla.LOGIN) }
+
+    // Si la sesión se cierra sola (por ejemplo, el backend avisó que el token venció) mientras
+    // se usa una pantalla con barras, se vuelve al login. LaunchedEffect se ejecuta cada vez
+    // que cambia el usuario, no en cada redibujo.
+    val hayPantallaConBarras = pantallaConBarras != null
+    LaunchedEffect(usuario == null) {
+        if (usuario == null && hayPantallaConBarras) irALogin()
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),

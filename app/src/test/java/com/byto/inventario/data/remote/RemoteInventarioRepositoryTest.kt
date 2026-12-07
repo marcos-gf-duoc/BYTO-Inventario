@@ -154,4 +154,26 @@ class RemoteInventarioRepositoryTest {
         }
         assertEquals("RESPUESTA_INVALIDA", error.codigo)
     }
+
+    @Test
+    fun tokenVencidoEsSesionInvalidaYPinIncorrectoNo() = runTest {
+        coEvery { apiInventario.tablero() } throws errorHttp(401, "SESION_EXPIRADA")
+        assertThrows(com.byto.inventario.data.repository.SesionInvalidaException::class.java) {
+            kotlinx.coroutines.runBlocking { repositorio.obtenerTablero() }
+        }
+        // PIN_INCORRECTO también es 401, pero es un error del formulario de login.
+        coEvery { apiUsuarios.iniciarSesion(any()) } throws errorHttp(401, "PIN_INCORRECTO")
+        val error = assertThrows(ReglaNegocioException::class.java) {
+            kotlinx.coroutines.runBlocking { repositorio.autenticar("OP-001", "000000") }
+        }
+        assertEquals(false, error is com.byto.inventario.data.repository.SesionInvalidaException)
+    }
+
+    @Test
+    fun sinPermisoEsSinPermisoException() = runTest {
+        coEvery { apiInventario.tablero() } throws errorHttp(403, "SIN_PERMISO")
+        assertThrows(com.byto.inventario.data.repository.SinPermisoException::class.java) {
+            kotlinx.coroutines.runBlocking { repositorio.obtenerTablero() }
+        }
+    }
 }

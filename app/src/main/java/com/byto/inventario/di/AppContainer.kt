@@ -41,7 +41,12 @@ class AppContainer(context: Context) {
     /** Almacenamiento local: copia de lo descargado, sin datos de demostración y sin retardo. */
     private val copiaLocal = LocalInventarioRepository(baseDatos, retardoMs = 0, cargarDatosIniciales = false)
 
-    private val repositorio = InventarioConCopiaLocal(repositorioRemoto, copiaLocal)
+    val sesionRepository = SesionRepository()
+
+    /** Si el backend avisa que el token venció, se cierra la sesión y la app vuelve al login. */
+    private val repositorio = InventarioConCopiaLocal(repositorioRemoto, copiaLocal) {
+        sesionRepository.cerrarSesion()
+    }
 
     /** Lo que deben usar los ViewModels: la interfaz, no la implementación. */
     val inventarioRepository: InventarioRepository = repositorio
@@ -51,8 +56,6 @@ class AppContainer(context: Context) {
 
     /** El mismo repositorio, visto como "¿estoy mostrando la copia local?". */
     val origenDatos: OrigenDatos = repositorio
-
-    val sesionRepository = SesionRepository()
 
     val vibrador = Vibrador(context)
 

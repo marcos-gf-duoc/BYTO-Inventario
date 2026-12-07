@@ -115,4 +115,27 @@ class InventarioConCopiaLocalTest {
         coVerify(exactly = 2) { copia.vaciar() }
         coVerify { remoto.cerrarSesion() }
     }
+
+    @Test
+    fun sesionVencidaBorraLaCopiaYAvisaParaCerrarSesion() = runTest {
+        var avisos = 0
+        val conAviso = InventarioConCopiaLocal(remoto, copia) { avisos++ }
+        coEvery { remoto.obtenerTablero() } throws SesionInvalidaException("SESION_EXPIRADA", "x")
+
+        assertThrows(SesionInvalidaException::class.java) { runBlocking { conAviso.obtenerTablero() } }
+
+        assertEquals(1, avisos)
+        coVerify { copia.vaciar() }
+    }
+
+    @Test
+    fun otrosErroresNoCierranLaSesion() = runTest {
+        var avisos = 0
+        val conAviso = InventarioConCopiaLocal(remoto, copia) { avisos++ }
+        coEvery { remoto.obtenerTablero() } throws SinPermisoException("SIN_PERMISO", "x")
+
+        assertThrows(SinPermisoException::class.java) { runBlocking { conAviso.obtenerTablero() } }
+
+        assertEquals(0, avisos)
+    }
 }

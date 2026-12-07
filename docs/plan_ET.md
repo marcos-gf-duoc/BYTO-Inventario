@@ -77,8 +77,8 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 2.4 Pantalla "Sin conexión" (P16) con fallos de red reales; el interruptor oculto queda para la demostración
 
 ### Fase 3 · POO
-- [ ] 3.1 Jerarquía de excepciones propias (`sealed class`) usada en repositorios y ViewModels
-- [ ] 3.2 Tipos de movimiento con clase base abstracta y subclases (polimorfismo en lugar de `when`)
+- [x] 3.1 Jerarquía de excepciones propias (`sealed class ErrorByto` + `AccionSugerida`): token vencido → vuelta automática al login
+- [x] 3.2 Tipos de movimiento con clase base y subclases (`domain/ReglaMovimiento`, polimorfismo en lugar de `when`)
 
 ### Fase 4 · Rol Administrador
 - [ ] 4.1 `Perfil.ADMINISTRADOR`, `Permisos` y navegación (inicio propio)
