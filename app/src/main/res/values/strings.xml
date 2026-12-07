@@ -43,6 +43,7 @@
     <string name="perfil_operador">Operador</string>
     <string name="perfil_encargado_bodega">Encargado de bodega</string>
     <string name="perfil_gerente">Gerencial</string>
+    <string name="perfil_administrador">Administrador</string>
     <string name="tipo_tienda">Tienda</string>
     <string name="tipo_bodega">Bodega</string>
     <string name="tipo_administrativa">Administrativa</string>
@@ -54,18 +55,18 @@
     <!-- P01 Login -->
     <string name="login_subtitulo">Inventario multitienda</string>
     <string name="login_titulo">Iniciar sesión</string>
-    <string name="login_instruccion">Ingresa tu ID de usuario y tu PIN de 6 dígitos.</string>
-    <string name="login_campo_usuario">ID de usuario</string>
-    <string name="login_ejemplo_usuario">Por ejemplo, OP-001</string>
-    <string name="login_campo_pin">PIN (6 dígitos)</string>
-    <string name="login_ayuda">Usuarios de demostración con datos ficticios.</string>
+    <string name="login_instruccion">Ingresa con el correo y la contraseña de tu cuenta BYTO.</string>
+    <string name="login_campo_correo">Correo</string>
+    <string name="login_ejemplo_correo">Por ejemplo, nombre@ejemplo.cl</string>
+    <string name="login_campo_password">Contraseña</string>
+    <string name="login_ayuda">Cuentas guardadas en el servidor BYTO.</string>
     <string name="login_ingresar">Ingresar</string>
     <string name="login_ingresando">Ingresando…</string>
-    <string name="login_error_usuario_obligatorio">Escribe tu ID de usuario.</string>
-    <string name="login_error_usuario_no_encontrado">No existe un usuario con ese ID.</string>
-    <string name="login_error_pin_obligatorio">Escribe tu PIN.</string>
-    <string name="login_error_pin_incompleto">El PIN debe tener 6 dígitos (tiene %1$d).</string>
-    <string name="login_error_pin_incorrecto">PIN incorrecto. Revísalo e inténtalo de nuevo.</string>
+    <string name="login_error_correo_obligatorio">Escribe tu correo.</string>
+    <string name="login_error_correo_invalido">El correo no es válido. Revisa que tenga @ y un dominio.</string>
+    <string name="login_error_password_obligatoria">Escribe tu contraseña.</string>
+    <string name="login_error_password_corta">La contraseña tiene al menos %1$d caracteres.</string>
+    <string name="login_error_credenciales">Correo o contraseña incorrectos.</string>
     <string name="login_error_general">No se pudo iniciar sesión. Intenta de nuevo.</string>
     <string name="demo_sin_conexion_activa">Modo demo: conexión simulada cortada. Mantén presionado el título para restablecerla.</string>
 

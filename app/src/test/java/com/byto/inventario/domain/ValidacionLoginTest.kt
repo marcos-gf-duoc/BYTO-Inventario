@@ -10,44 +10,43 @@ class ValidacionLoginTest {
 
     @Test
     fun camposVaciosMarcanCadaCampoComoObligatorio() {
-        val errores = ValidacionLogin.validar(usuarioId = "   ", pin = "")
-        assertEquals(ErrorLogin.USUARIO_OBLIGATORIO, errores.usuario)
-        assertEquals(ErrorLogin.PIN_OBLIGATORIO, errores.pin)
+        val errores = ValidacionLogin.validar(correo = "   ", password = "")
+        assertEquals(ErrorLogin.CORREO_OBLIGATORIO, errores.correo)
+        assertEquals(ErrorLogin.PASSWORD_OBLIGATORIA, errores.password)
         assertTrue(errores.hayErrores)
     }
 
     @Test
-    fun pinCortoEsIncompleto() {
-        val errores = ValidacionLogin.validar("OP-001", "1234")
-        assertNull(errores.usuario)
-        assertEquals(ErrorLogin.PIN_INCOMPLETO, errores.pin)
+    fun correoSinArrobaODominioEsInvalido() {
+        assertEquals(ErrorLogin.CORREO_INVALIDO, ValidacionLogin.validar("nombre", "secreto1").correo)
+        assertEquals(ErrorLogin.CORREO_INVALIDO, ValidacionLogin.validar("nombre@ejemplo", "secreto1").correo)
+        assertEquals(ErrorLogin.CORREO_INVALIDO, ValidacionLogin.validar("nom bre@ejemplo.cl", "secreto1").correo)
     }
 
     @Test
-    fun pinConLetrasNoEsValido() {
-        assertEquals(ErrorLogin.PIN_INCOMPLETO, ValidacionLogin.validar("OP-001", "12a456").pin)
+    fun passwordCortaNoEsValida() {
+        val errores = ValidacionLogin.validar("nombre@ejemplo.cl", "12345")
+        assertNull(errores.correo)
+        assertEquals(ErrorLogin.PASSWORD_CORTA, errores.password)
     }
 
     @Test
-    fun idYPinDeSeisDigitosNoTienenErrores() {
-        assertFalse(ValidacionLogin.validar("OP-001", "123456").hayErrores)
+    fun correoYPasswordCorrectosNoTienenErrores() {
+        assertFalse(ValidacionLogin.validar("nombre@ejemplo.cl", "123456").hayErrores)
+        // Los espacios alrededor del correo no lo invalidan: se quitan al normalizar.
+        assertFalse(ValidacionLogin.validar("  nombre@ejemplo.cl ", "123456").hayErrores)
     }
 
     @Test
-    fun limpiarPinDejaSoloSeisDigitos() {
-        assertEquals("123456", ValidacionLogin.limpiarPin("12 34-56789"))
-        assertEquals("", ValidacionLogin.limpiarPin("abc"))
+    fun normalizarCorreoQuitaEspaciosYUsaMinusculas() {
+        assertEquals("nombre@ejemplo.cl", ValidacionLogin.normalizarCorreo("  Nombre@Ejemplo.CL "))
     }
 
     @Test
-    fun normalizarIdQuitaEspaciosYUsaMayusculas() {
-        assertEquals("OP-001", ValidacionLogin.normalizarId("  op-001 "))
-    }
-
-    @Test
-    fun rechazoDelRepositorioSeAsignaAlCampoCorrecto() {
-        assertEquals(ErrorLogin.USUARIO_NO_ENCONTRADO, ValidacionLogin.desdeRechazo("NO_ENCONTRADO")?.usuario)
-        assertEquals(ErrorLogin.PIN_INCORRECTO, ValidacionLogin.desdeRechazo("PIN_INCORRECTO")?.pin)
-        assertNull(ValidacionLogin.desdeRechazo("OTRO_CODIGO"))
+    fun rechazoDelServidorSeMuestraEnLaPassword() {
+        val errores = ValidacionLogin.desdeRechazo("CREDENCIALES_INCORRECTAS")
+        assertEquals(ErrorLogin.CREDENCIALES_INCORRECTAS, errores?.password)
+        assertNull(errores?.correo)
+        assertNull(ValidacionLogin.desdeRechazo("ERROR_SERVIDOR"))
     }
 }

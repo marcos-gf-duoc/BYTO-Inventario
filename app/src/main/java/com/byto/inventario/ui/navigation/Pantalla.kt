@@ -105,6 +105,8 @@ enum class Pantalla(
             Perfil.OPERADOR -> INICIO_OPERADOR
             Perfil.ENCARGADO_BODEGA -> INICIO_ENCARGADO
             Perfil.GERENTE -> INICIO_GERENTE
+            // Por ahora el Administrador entra al tablero del Gerente; su pantalla propia viene después.
+            Perfil.ADMINISTRADOR -> INICIO_GERENTE
             // Sin sesión no hay inicio posible: se vuelve al login.
             null -> LOGIN
         }

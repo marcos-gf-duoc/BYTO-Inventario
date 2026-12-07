@@ -38,7 +38,7 @@ object FabricaViewModels {
         initializer { SesionViewModel(contenedor().sesionRepository) }
         initializer {
             val c = contenedor()
-            LoginViewModel(c.inventarioRepository, c.sesionRepository, c.simuladorConexion)
+            LoginViewModel(c.cuentaRepository, c.inventarioRepository, c.sesionRepository, c.simuladorConexion)
         }
         initializer {
             val c = contenedor()

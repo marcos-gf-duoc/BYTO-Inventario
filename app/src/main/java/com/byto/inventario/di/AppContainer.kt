@@ -3,6 +3,9 @@ package com.byto.inventario.di
 import android.content.Context
 import com.byto.inventario.data.local.BytoDatabase
 import com.byto.inventario.data.local.LocalInventarioRepository
+import com.byto.inventario.data.remote.ClienteRetrofit
+import com.byto.inventario.data.remote.RemoteCuentaRepository
+import com.byto.inventario.data.repository.CuentaRepository
 import com.byto.inventario.data.repository.InventarioRepository
 import com.byto.inventario.data.repository.SesionRepository
 import com.byto.inventario.data.repository.SimuladorConexion
@@ -30,6 +33,13 @@ class AppContainer(context: Context) {
 
     /** El mismo repositorio, visto solo como interruptor "sin conexión" (P01 y P16). */
     val simuladorConexion: SimuladorConexion = repositorioLocal
+
+    /**
+     * Cuentas de usuario (EFT): se guardan en el backend propio, no en el teléfono.
+     * Almacenamiento diferenciado: el backend tiene cuentas y catálogo; Room, la operación
+     * de inventario de cada tienda.
+     */
+    val cuentaRepository: CuentaRepository = RemoteCuentaRepository(ClienteRetrofit.apiBackend)
 
     val sesionRepository = SesionRepository()
 

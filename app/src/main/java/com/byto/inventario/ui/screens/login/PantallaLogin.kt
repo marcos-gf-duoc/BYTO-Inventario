@@ -40,11 +40,12 @@ import com.byto.inventario.R
 import com.byto.inventario.di.FabricaViewModels
 import com.byto.inventario.domain.ErrorLogin
 import com.byto.inventario.domain.ErroresLogin
+import com.byto.inventario.domain.ValidacionLogin
 import com.byto.inventario.ui.components.MensajeError
 import com.byto.inventario.ui.theme.BYTOTheme
 
 /**
- * P01 Login: ID de usuario y PIN de 6 dígitos. La pantalla solo dibuja el estado y envía
+ * P01 Login: correo y contraseña de la cuenta guardada en el backend. La pantalla solo dibuja el estado y envía
  * eventos; validar y verificar las credenciales es tarea del ViewModel.
  */
 @Composable
@@ -70,8 +71,8 @@ fun PantallaLogin(
 
     ContenidoLogin(
         estado = estado,
-        alCambiarUsuarioId = viewModel::cambiarUsuarioId,
-        alCambiarPin = viewModel::cambiarPin,
+        alCambiarCorreo = viewModel::cambiarCorreo,
+        alCambiarPassword = viewModel::cambiarPassword,
         alIngresar = viewModel::ingresar,
         alMantenerTitulo = viewModel::alternarConexionSimulada
     )
@@ -80,8 +81,8 @@ fun PantallaLogin(
 @Composable
 private fun ContenidoLogin(
     estado: EstadoLogin,
-    alCambiarUsuarioId: (String) -> Unit,
-    alCambiarPin: (String) -> Unit,
+    alCambiarCorreo: (String) -> Unit,
+    alCambiarPassword: (String) -> Unit,
     alIngresar: () -> Unit,
     alMantenerTitulo: () -> Unit
 ) {
@@ -138,41 +139,43 @@ private fun ContenidoLogin(
             // Cada campo lleva su error justo debajo, con ícono y texto (nunca solo color).
             Column {
                 OutlinedTextField(
-                    value = estado.usuarioId,
-                    onValueChange = alCambiarUsuarioId,
-                    label = { Text(stringResource(R.string.login_campo_usuario)) },
-                    placeholder = { Text(stringResource(R.string.login_ejemplo_usuario)) },
+                    value = estado.correo,
+                    onValueChange = alCambiarCorreo,
+                    label = { Text(stringResource(R.string.login_campo_correo)) },
+                    placeholder = { Text(stringResource(R.string.login_ejemplo_correo)) },
                     singleLine = true,
                     enabled = !estado.ingresando,
-                    isError = estado.errores.usuario != null,
+                    isError = estado.errores.correo != null,
+                    // Teclado de correo (muestra la @) y sin mayúsculas ni autocorrección.
                     keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Characters,
+                        capitalization = KeyboardCapitalization.None,
                         autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Email,
                         imeAction = ImeAction.Next
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
-                MensajeError(textoDeError(estado.errores.usuario, estado.pin.length))
+                MensajeError(textoDeError(estado.errores.correo))
             }
             Column {
                 OutlinedTextField(
-                    value = estado.pin,
-                    onValueChange = alCambiarPin,
-                    label = { Text(stringResource(R.string.login_campo_pin)) },
+                    value = estado.password,
+                    onValueChange = alCambiarPassword,
+                    label = { Text(stringResource(R.string.login_campo_password)) },
                     singleLine = true,
                     enabled = !estado.ingresando,
-                    isError = estado.errores.pin != null,
-                    // Oculta los dígitos y abre el teclado numérico.
+                    isError = estado.errores.password != null,
+                    // Oculta los caracteres; el teclado de contraseña no guarda sugerencias.
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.NumberPassword,
+                        keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
                     ),
                     // "Listo" en el teclado hace lo mismo que el botón Ingresar.
                     keyboardActions = KeyboardActions(onDone = { alIngresar() }),
                     modifier = Modifier.fillMaxWidth()
                 )
-                MensajeError(textoDeError(estado.errores.pin, estado.pin.length))
+                MensajeError(textoDeError(estado.errores.password))
             }
             MensajeError(if (estado.errorGeneral) stringResource(R.string.login_error_general) else null)
 
@@ -204,12 +207,13 @@ private fun ContenidoLogin(
 
 /** Traduce el error del dominio a un texto de strings.xml; null = sin error. */
 @Composable
-private fun textoDeError(error: ErrorLogin?, digitosPin: Int): String? = when (error) {
-    ErrorLogin.USUARIO_OBLIGATORIO -> stringResource(R.string.login_error_usuario_obligatorio)
-    ErrorLogin.USUARIO_NO_ENCONTRADO -> stringResource(R.string.login_error_usuario_no_encontrado)
-    ErrorLogin.PIN_OBLIGATORIO -> stringResource(R.string.login_error_pin_obligatorio)
-    ErrorLogin.PIN_INCOMPLETO -> stringResource(R.string.login_error_pin_incompleto, digitosPin)
-    ErrorLogin.PIN_INCORRECTO -> stringResource(R.string.login_error_pin_incorrecto)
+private fun textoDeError(error: ErrorLogin?): String? = when (error) {
+    ErrorLogin.CORREO_OBLIGATORIO -> stringResource(R.string.login_error_correo_obligatorio)
+    ErrorLogin.CORREO_INVALIDO -> stringResource(R.string.login_error_correo_invalido)
+    ErrorLogin.PASSWORD_OBLIGATORIA -> stringResource(R.string.login_error_password_obligatoria)
+    ErrorLogin.PASSWORD_CORTA ->
+        stringResource(R.string.login_error_password_corta, ValidacionLogin.LARGO_MINIMO_PASSWORD)
+    ErrorLogin.CREDENCIALES_INCORRECTAS -> stringResource(R.string.login_error_credenciales)
     null -> null
 }
 
@@ -219,12 +223,12 @@ private fun ContenidoLoginPreview() {
     BYTOTheme {
         ContenidoLogin(
             estado = EstadoLogin(
-                usuarioId = "OP-001",
-                pin = "1234",
-                errores = ErroresLogin(pin = ErrorLogin.PIN_INCOMPLETO)
+                correo = "nombre@ejemplo.cl",
+                password = "123",
+                errores = ErroresLogin(password = ErrorLogin.PASSWORD_CORTA)
             ),
-            alCambiarUsuarioId = {},
-            alCambiarPin = {},
+            alCambiarCorreo = {},
+            alCambiarPassword = {},
             alIngresar = {},
             alMantenerTitulo = {}
         )

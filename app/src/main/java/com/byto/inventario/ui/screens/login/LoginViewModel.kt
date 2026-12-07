@@ -2,11 +2,13 @@ package com.byto.inventario.ui.screens.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.byto.inventario.data.repository.CuentaRepository
 import com.byto.inventario.data.repository.InventarioRepository
 import com.byto.inventario.data.repository.ReglaNegocioException
 import com.byto.inventario.data.repository.SesionRepository
 import com.byto.inventario.data.repository.SimuladorConexion
 import com.byto.inventario.data.repository.SinConexionException
+import com.byto.inventario.domain.AsociacionUsuarios
 import com.byto.inventario.domain.ErroresLogin
 import com.byto.inventario.domain.ValidacionLogin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,8 +28,8 @@ import kotlinx.coroutines.launch
  * @param conexionSimuladaCortada true = el interruptor oculto de la demo está activo.
  */
 data class EstadoLogin(
-    val usuarioId: String = "",
-    val pin: String = "",
+    val correo: String = "",
+    val password: String = "",
     val errores: ErroresLogin = ErroresLogin(),
     val ingresando: Boolean = false,
     val errorGeneral: Boolean = false,
@@ -40,14 +42,18 @@ data class EstadoLogin(
 }
 
 /**
- * Este ViewModel no conoce los PIN: valida el formato con [ValidacionLogin] (dominio) y le
- * pide al repositorio que verifique las credenciales, como se hará con el servidor.
+ * Valida el formato con [ValidacionLogin] (dominio) y le pide al servidor, a través de
+ * [CuentaRepository], que verifique el correo y la contraseña.
  *
+ * @param cuentas cuentas del backend: deciden QUIÉN entra.
+ * @param inventario datos locales: entregan el usuario de demostración con las ubicaciones
+ * que corresponden al perfil de la cuenta (ver [AsociacionUsuarios]).
  * @param simulador solo para la demo: permite cortar la conexión simulada con el
  * interruptor oculto.
  */
 class LoginViewModel(
-    private val repositorio: InventarioRepository,
+    private val cuentas: CuentaRepository,
+    private val inventario: InventarioRepository,
     private val sesionRepository: SesionRepository,
     private val simulador: SimuladorConexion
 ) : ViewModel() {
@@ -60,25 +66,25 @@ class LoginViewModel(
     /** true después del primer toque en "Ingresar". */
     private var intentoIngresar = false
 
-    fun cambiarUsuarioId(texto: String) {
-        actualizar { it.copy(usuarioId = texto) }
+    fun cambiarCorreo(texto: String) {
+        actualizar { it.copy(correo = texto) }
     }
 
-    fun cambiarPin(texto: String) {
-        actualizar { it.copy(pin = ValidacionLogin.limpiarPin(texto)) }
+    fun cambiarPassword(texto: String) {
+        actualizar { it.copy(password = texto) }
     }
 
     /**
      * Aplica un cambio de la persona y recalcula los errores con la regla del dominio.
-     * Los errores que dio el repositorio (usuario inexistente, PIN incorrecto) se borran:
-     * correspondían a lo que estaba escrito antes.
+     * El error que dio el servidor (credenciales incorrectas) se borra: correspondía a lo
+     * que estaba escrito antes.
      */
     private fun actualizar(cambio: (EstadoLogin) -> EstadoLogin) {
         _estado.update { actual ->
             val nuevo = cambio(actual)
             nuevo.copy(
                 errores = if (intentoIngresar) {
-                    ValidacionLogin.validar(nuevo.usuarioId, nuevo.pin)
+                    ValidacionLogin.validar(nuevo.correo, nuevo.password)
                 } else {
                     ErroresLogin()
                 },
@@ -87,7 +93,7 @@ class LoginViewModel(
         }
     }
 
-    /** Valida el formulario y, si está completo, pide al repositorio verificar las credenciales. */
+    /** Valida el formulario y, si está completo, pide al servidor verificar las credenciales. */
     fun ingresar() {
         if (_estado.value.ingresando) return
         intentoIngresar = true
@@ -98,17 +104,27 @@ class LoginViewModel(
         viewModelScope.launch {
             _estado.update { it.copy(ingresando = true) }
             try {
-                val usuario = repositorio.autenticar(
-                    ValidacionLogin.normalizarId(actual.usuarioId), actual.pin
+                // Con el interruptor de la demo activo se va a P16 sin llamar al servidor.
+                if (simulador.sinConexion) throw SinConexionException()
+                // 1. El servidor autentica la cuenta.
+                val cuenta = cuentas.iniciarSesion(
+                    ValidacionLogin.normalizarCorreo(actual.correo), actual.password
                 )
-                sesionRepository.iniciarSesion(usuario)
+                // 2. La asignación de tiendas sigue simulada en el teléfono: se toma la del
+                //    usuario de demostración del mismo perfil, con el nombre y el perfil de la cuenta.
+                val idDemo = AsociacionUsuarios.usuarioDemoPara(cuenta.perfil)
+                val usuarioDemo = inventario.obtenerUsuariosDemo().first { it.id == idDemo }
+                sesionRepository.iniciarSesion(
+                    usuarioDemo.copy(perfil = cuenta.perfil, etiqueta = cuenta.nombre),
+                    cuenta
+                )
                 intentoIngresar = false
-                // El PIN se borra del estado apenas se usa: no queda escrito si se vuelve al login.
-                _estado.update { it.copy(ingresando = false, pin = "", sesionIniciada = true) }
+                // La contraseña se borra del estado apenas se usa: no queda escrita si se vuelve al login.
+                _estado.update { it.copy(ingresando = false, password = "", sesionIniciada = true) }
             } catch (e: SinConexionException) {
                 _estado.update { it.copy(ingresando = false, irASinConexion = true) }
             } catch (e: ReglaNegocioException) {
-                // El repositorio rechazó las credenciales: el error va al campo que corresponde.
+                // El servidor rechazó las credenciales: el error va al campo que corresponde.
                 val deCampo = ValidacionLogin.desdeRechazo(e.codigo)
                 _estado.update {
                     it.copy(

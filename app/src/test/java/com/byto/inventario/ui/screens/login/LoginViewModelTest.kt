@@ -1,6 +1,8 @@
 package com.byto.inventario.ui.screens.login
 
+import com.byto.inventario.data.fake.FakeCuentaRepository
 import com.byto.inventario.data.fake.FakeInventarioRepository
+import com.byto.inventario.data.model.Perfil
 import com.byto.inventario.data.repository.SesionRepository
 import com.byto.inventario.domain.ErrorLogin
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +21,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Pruebas del login contra el repositorio en memoria.
+ * Pruebas del login con correo y contraseña, usando repositorios en memoria
+ * (sin servidor ni base de datos).
  *
  * El ViewModel verifica las credenciales en una corrutina; StandardTestDispatcher permite
  * avanzarla a mano con advanceUntilIdle() y revisar el estado después.
@@ -28,16 +31,21 @@ import org.junit.Test
 class LoginViewModelTest {
 
     private val despachador = StandardTestDispatcher()
-    private lateinit var repositorio: FakeInventarioRepository
+    private lateinit var cuentas: FakeCuentaRepository
+    private lateinit var inventario: FakeInventarioRepository
     private lateinit var sesion: SesionRepository
     private lateinit var viewModel: LoginViewModel
 
     @Before
     fun preparar() {
         Dispatchers.setMain(despachador)
-        repositorio = FakeInventarioRepository(retardoMs = 0)
+        cuentas = FakeCuentaRepository()
+        // Cuentas ficticias, solo para estas pruebas.
+        cuentas.agregarCuenta("Operaria de prueba", "operador@ejemplo.cl", "clave-op1", Perfil.OPERADOR)
+        cuentas.agregarCuenta("Admin de prueba", "admin@ejemplo.cl", "clave-ad1", Perfil.ADMINISTRADOR)
+        inventario = FakeInventarioRepository(retardoMs = 0)
         sesion = SesionRepository()
-        viewModel = LoginViewModel(repositorio, sesion, repositorio)
+        viewModel = LoginViewModel(cuentas, inventario, sesion, inventario)
     }
 
     @After
@@ -45,9 +53,9 @@ class LoginViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun escribir(id: String, pin: String) {
-        viewModel.cambiarUsuarioId(id)
-        viewModel.cambiarPin(pin)
+    private fun escribir(correo: String, password: String) {
+        viewModel.cambiarCorreo(correo)
+        viewModel.cambiarPassword(password)
     }
 
     @Test
@@ -62,87 +70,88 @@ class LoginViewModelTest {
         advanceUntilIdle()
 
         val estado = viewModel.estado.value
-        assertEquals(ErrorLogin.USUARIO_OBLIGATORIO, estado.errores.usuario)
-        assertEquals(ErrorLogin.PIN_OBLIGATORIO, estado.errores.pin)
+        assertEquals(ErrorLogin.CORREO_OBLIGATORIO, estado.errores.correo)
+        assertEquals(ErrorLogin.PASSWORD_OBLIGATORIA, estado.errores.password)
         assertFalse(estado.sesionIniciada)
+        assertFalse(estado.puedeIngresar)
     }
 
     @Test
-    fun pinIncompletoNoIniciaSesion() = runTest(despachador) {
-        escribir("OP-001", "123")
+    fun correoInvalidoNoLlamaAlServidor() = runTest(despachador) {
+        escribir("operador-sin-arroba", "clave-op1")
         viewModel.ingresar()
         advanceUntilIdle()
 
-        assertEquals(ErrorLogin.PIN_INCOMPLETO, viewModel.estado.value.errores.pin)
+        assertEquals(ErrorLogin.CORREO_INVALIDO, viewModel.estado.value.errores.correo)
         assertNull(sesion.usuarioActivo.value)
     }
 
     @Test
-    fun usuarioInexistenteMarcaElCampoUsuario() = runTest(despachador) {
-        escribir("XX-999", "123456")
+    fun passwordIncorrectaMarcaElCampoPassword() = runTest(despachador) {
+        escribir("operador@ejemplo.cl", "otra-clave")
         viewModel.ingresar()
         advanceUntilIdle()
 
         val estado = viewModel.estado.value
-        assertEquals(ErrorLogin.USUARIO_NO_ENCONTRADO, estado.errores.usuario)
-        assertNull(estado.errores.pin)
+        assertEquals(ErrorLogin.CREDENCIALES_INCORRECTAS, estado.errores.password)
+        assertNull(estado.errores.correo)
         assertNull(sesion.usuarioActivo.value)
     }
 
     @Test
-    fun pinIncorrectoMarcaElCampoPin() = runTest(despachador) {
-        escribir("OP-001", "111111")
+    fun corregirLaPasswordBorraElErrorDelServidor() = runTest(despachador) {
+        escribir("operador@ejemplo.cl", "otra-clave")
         viewModel.ingresar()
         advanceUntilIdle()
 
-        val estado = viewModel.estado.value
-        assertEquals(ErrorLogin.PIN_INCORRECTO, estado.errores.pin)
-        assertNull(estado.errores.usuario)
-        assertNull(sesion.usuarioActivo.value)
-    }
-
-    @Test
-    fun corregirElPinBorraElErrorDelRepositorio() = runTest(despachador) {
-        escribir("OP-001", "111111")
-        viewModel.ingresar()
-        advanceUntilIdle()
-
-        viewModel.cambiarPin("123456")
+        viewModel.cambiarPassword("clave-op1")
 
         assertFalse(viewModel.estado.value.errores.hayErrores)
     }
 
     @Test
-    fun credencialesCorrectasInicianSesionYBorranElPin() = runTest(despachador) {
-        // En minúsculas y con espacios: el ID se normaliza antes de enviarlo.
-        escribir(" op-001 ", "123456")
+    fun credencialesCorrectasInicianSesionConLasUbicacionesDelPerfil() = runTest(despachador) {
+        // Con mayúsculas y espacios: el correo se normaliza antes de enviarlo.
+        escribir("  Operador@Ejemplo.cl ", "clave-op1")
         viewModel.ingresar()
         advanceUntilIdle()
 
         val estado = viewModel.estado.value
         assertTrue(estado.sesionIniciada)
-        assertEquals("", estado.pin)
-        assertEquals("OP-001", sesion.usuarioActivo.value?.id)
+        assertEquals("", estado.password)
+        // Usa la asignación de tiendas de OP-001, pero con el nombre de la cuenta.
+        val usuario = sesion.usuarioActivo.value
+        assertEquals("OP-001", usuario?.id)
+        assertEquals("Operaria de prueba", usuario?.etiqueta)
+        assertEquals("operador@ejemplo.cl", sesion.cuentaActiva.value?.correo)
     }
 
     @Test
-    fun cadaUsuarioDeDemostracionTieneSuPropioPin() = runTest(despachador) {
-        // El PIN de OP-001 no sirve para el Gerente.
-        escribir("GE-001", "123456")
+    fun administradorUsaLasUbicacionesDelGerenteConSuPropioPerfil() = runTest(despachador) {
+        escribir("admin@ejemplo.cl", "clave-ad1")
         viewModel.ingresar()
         advanceUntilIdle()
-        assertEquals(ErrorLogin.PIN_INCORRECTO, viewModel.estado.value.errores.pin)
 
-        viewModel.cambiarPin("123459")
-        viewModel.ingresar()
-        advanceUntilIdle()
-        assertEquals("GE-001", sesion.usuarioActivo.value?.id)
+        val usuario = sesion.usuarioActivo.value
+        assertEquals("GE-001", usuario?.id)
+        assertEquals(Perfil.ADMINISTRADOR, usuario?.perfil)
     }
 
     @Test
-    fun sinConexionPideIrAP16YNoIniciaSesion() = runTest(despachador) {
+    fun servidorApagadoPideIrAP16() = runTest(despachador) {
+        cuentas.sinConexion = true
+        escribir("operador@ejemplo.cl", "clave-op1")
+        viewModel.ingresar()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.estado.value.irASinConexion)
+        assertNull(sesion.usuarioActivo.value)
+    }
+
+    @Test
+    fun interruptorDeLaDemoPideIrAP16YNoIniciaSesion() = runTest(despachador) {
         viewModel.alternarConexionSimulada()
-        escribir("OP-001", "123456")
+        escribir("operador@ejemplo.cl", "clave-op1")
         viewModel.ingresar()
         advanceUntilIdle()
 
@@ -153,8 +162,18 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun elPinSoloAceptaSeisDigitos() {
-        viewModel.cambiarPin("12ab34567890")
-        assertEquals("123456", viewModel.estado.value.pin)
+    fun avisosDeNavegacionApaganLosEventos() = runTest(despachador) {
+        escribir("operador@ejemplo.cl", "clave-op1")
+        viewModel.ingresar()
+        advanceUntilIdle()
+        viewModel.navegacionInicioRealizada()
+        assertFalse(viewModel.estado.value.sesionIniciada)
+
+        cuentas.sinConexion = true
+        escribir("operador@ejemplo.cl", "clave-op1")
+        viewModel.ingresar()
+        advanceUntilIdle()
+        viewModel.navegacionSinConexionRealizada()
+        assertFalse(viewModel.estado.value.irASinConexion)
     }
 }
