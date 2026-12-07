@@ -6,10 +6,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,6 +32,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.byto.inventario.R
 import com.byto.inventario.di.FabricaViewModels
+import com.byto.inventario.domain.Permisos
+import com.byto.inventario.ui.components.AvisoCopiaLocal
+import com.byto.inventario.ui.screens.administrador.PantallaEditarCuenta
+import com.byto.inventario.ui.screens.cuenta.PantallaCambiarPin
+import com.byto.inventario.ui.screens.cuenta.PantallaPerfil
+import com.byto.inventario.ui.screens.cuenta.PantallaRecuperarPin
+import com.byto.inventario.ui.screens.cuenta.PantallaRegistro
+import com.byto.inventario.ui.screens.administrador.PantallaGestionUsuarios
+import com.byto.inventario.ui.screens.administrador.PantallaInicioAdministrador
 import com.byto.inventario.ui.components.BarraInferior
 import com.byto.inventario.ui.components.BarraSuperior
 import com.byto.inventario.ui.components.SeccionInferior
@@ -63,6 +74,7 @@ fun BytoNavegacion(
 ) {
     val usuario by sesionViewModel.usuarioActivo.collectAsState()
     val ubicacion by sesionViewModel.ubicacionActiva.collectAsState()
+    val usandoCopiaLocal by sesionViewModel.usandoCopiaLocal.collectAsState()
 
     // Pantalla visible: se recalcula cada vez que se navega.
     val entradaActual by navController.currentBackStackEntryAsState()
@@ -99,7 +111,26 @@ fun BytoNavegacion(
         }
     }
     val irASinConexion = { navController.navigate(Pantalla.SIN_CONEXION.ruta) }
+
+    // Después del login (o del cambio obligatorio de PIN): el Administrador no elige ubicación
+    // y va directo a su inicio; los demás eligen dónde trabajar.
+    val continuarTrasIngresar = {
+        val usuarioActual = sesionViewModel.usuarioActivo.value
+        if (Permisos.necesitaElegirUbicacion(usuarioActual)) {
+            navController.navegarLimpiandoPila(Pantalla.SELECCION_UBICACION)
+        } else {
+            navController.navegarLimpiandoPila(Pantalla.inicioDe(usuarioActual?.perfil))
+        }
+    }
     val irALogin = { navController.navegarLimpiandoPila(Pantalla.LOGIN) }
+
+    // Si la sesión se cierra sola (por ejemplo, el backend avisó que el token venció) mientras
+    // se usa una pantalla con barras, se vuelve al login. LaunchedEffect se ejecuta cada vez
+    // que cambia el usuario, no en cada redibujo.
+    val hayPantallaConBarras = pantallaConBarras != null
+    LaunchedEffect(usuario == null) {
+        if (usuario == null && hayPantallaConBarras) irALogin()
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -116,6 +147,8 @@ fun BytoNavegacion(
                             // En el registro importa quién y dónde: "T-ST-1 · OP-001".
                             Pantalla.REGISTRAR_MOVIMIENTO, Pantalla.CONFIRMACION_MOVIMIENTO ->
                                 if (ubicacion != null && usuario != null) "${ubicacion?.id} · ${usuario?.id}" else null
+                            // Pantallas del Administrador: no hay ubicación activa, solo quién administra.
+                            in Pantalla.delAdministrador, Pantalla.PERFIL -> usuario?.id
                             // Alertas e Historial abarcan todas las ubicaciones del usuario: mientras cargan, su ID.
                             Pantalla.ALERTAS, Pantalla.HISTORIAL -> usuario?.id
                             // Quién exporta (como en el mockup: "GE-001").
@@ -125,13 +158,20 @@ fun BytoNavegacion(
                                 if (ubicacion != null && usuario != null) "${usuario?.id} · ${ubicacion?.nombre}" else null
                             else -> ubicacion?.let { "${it.id} · ${it.nombre}" }
                         },
-                    alCambiarUbicacion = { navController.navigate(Pantalla.SELECCION_UBICACION.ruta) },
+                    alCambiarUbicacion = if (Permisos.necesitaElegirUbicacion(usuario)) {
+                        { navController.navigate(Pantalla.SELECCION_UBICACION.ruta) }
+                    } else {
+                        null
+                    },
                     alCerrarSesion = {
                         sesionViewModel.cerrarSesion()
                         navController.navegarLimpiandoPila(Pantalla.LOGIN)
                     },
                     alVolver = if (pantallaConBarras in Pantalla.sinFlechaVolver) null else {
                         { navController.navigateUp() }
+                    },
+                    alAbrirPerfil = if (pantallaConBarras == Pantalla.PERFIL) null else {
+                        { navController.navigate(Pantalla.PERFIL.ruta) }
                     }
                 )
             }
@@ -145,10 +185,13 @@ fun BytoNavegacion(
             }
         }
     ) { innerPadding ->
+      // Column: el aviso de copia local queda bajo la barra superior y empuja el contenido.
+      Column(Modifier.padding(innerPadding)) {
+        AvisoCopiaLocal(visible = usandoCopiaLocal && pantallaConBarras != null)
         NavHost(
             navController = navController,
             startDestination = Pantalla.SPLASH.ruta,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.weight(1f),
             // Transiciones entre pantallas: al avanzar, la nueva entra desde la derecha;
             // al volver ("pop"), la anterior regresa desde la izquierda. Así se entiende
             // hacia dónde se movió la persona. Son cortas para no hacer esperar.
@@ -164,7 +207,16 @@ fun BytoNavegacion(
             }
             composable(Pantalla.LOGIN.ruta) {
                 PantallaLogin(
-                    alIngresar = { navController.navigate(Pantalla.SELECCION_UBICACION.ruta) },
+                    // Con PIN temporal, primero hay que cambiarlo; si no, se sigue al inicio.
+                    alIngresar = {
+                        if (sesionViewModel.usuarioActivo.value?.debeCambiarPin == true) {
+                            navController.navigate(Pantalla.rutaCambiarPin(obligatorio = true))
+                        } else {
+                            continuarTrasIngresar()
+                        }
+                    },
+                    alCrearCuenta = { navController.navigate(Pantalla.REGISTRO.ruta) },
+                    alRecuperarPin = { navController.navigate(Pantalla.RECUPERAR_PIN.ruta) },
                     alSinConexion = irASinConexion
                 )
             }
@@ -309,6 +361,74 @@ fun BytoNavegacion(
                     alSinSesion = irALogin
                 )
             }
+            // ---------- Administrador (EFT) ----------
+            composable(Pantalla.INICIO_ADMINISTRADOR.ruta) {
+                PantallaInicioAdministrador(
+                    alAbrirUsuarios = { filtro -> navController.navigate(Pantalla.rutaGestionUsuarios(filtro)) },
+                    alAbrirUbicaciones = { navController.navigate(Pantalla.ADMINISTRAR_UBICACIONES.ruta) },
+                    alSinConexion = irASinConexion,
+                    alSinSesion = irALogin
+                )
+            }
+            composable(
+                route = Pantalla.GESTION_USUARIOS.patron,
+                arguments = listOf(
+                    navArgument(Pantalla.ARG_FILTRO) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) {
+                PantallaGestionUsuarios(
+                    alAbrirCuenta = { id -> navController.navigate(Pantalla.rutaEditarCuenta(id)) },
+                    alSinConexion = irASinConexion,
+                    alSinSesion = irALogin
+                )
+            }
+            composable(Pantalla.EDITAR_CUENTA.patron) {
+                PantallaEditarCuenta(
+                    alTerminar = { navController.popBackStack() },
+                    alSinConexion = irASinConexion,
+                    alSinSesion = irALogin
+                )
+            }
+            // ---------- Cuenta propia (EFT) ----------
+            composable(Pantalla.REGISTRO.ruta) {
+                PantallaRegistro(alVolver = { navController.popBackStack() }, alSinConexion = irASinConexion)
+            }
+            composable(Pantalla.RECUPERAR_PIN.ruta) {
+                PantallaRecuperarPin(alVolver = { navController.popBackStack() }, alSinConexion = irASinConexion)
+            }
+            composable(Pantalla.PERFIL.ruta) {
+                PantallaPerfil(
+                    alCambiarPin = { navController.navigate(Pantalla.rutaCambiarPin(obligatorio = false)) },
+                    alSinConexion = irASinConexion,
+                    alSinSesion = irALogin
+                )
+            }
+            composable(
+                route = Pantalla.CAMBIAR_PIN.patron,
+                arguments = listOf(
+                    navArgument(Pantalla.ARG_OBLIGATORIO) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { entrada ->
+                val obligatorio = entrada.arguments?.getString(Pantalla.ARG_OBLIGATORIO).toBoolean()
+                PantallaCambiarPin(
+                    alTerminar = { if (obligatorio) continuarTrasIngresar() else navController.popBackStack() },
+                    alVolver = { navController.popBackStack() },
+                    alAbandonar = {
+                        sesionViewModel.cerrarSesion()
+                        navController.navegarLimpiandoPila(Pantalla.LOGIN)
+                    },
+                    alSinConexion = irASinConexion,
+                    alSinSesion = irALogin
+                )
+            }
             composable(Pantalla.EXPORTAR_REPORTE.ruta) {
                 PantallaExportarReporte(alSinConexion = irASinConexion, alSinSesion = irALogin)
             }
@@ -320,6 +440,7 @@ fun BytoNavegacion(
                 PantallaSinConexion(alReintentar = { navController.popBackStack() })
             }
         }
+      }
     }
 }
 
@@ -336,8 +457,8 @@ private fun NavHostController.navegarLimpiandoPila(pantalla: Pantalla) {
 /** Qué ítem de la barra inferior se resalta en cada pantalla. */
 private fun seccionDe(pantalla: Pantalla?): SeccionInferior? = when (pantalla) {
     Pantalla.INICIO_OPERADOR, Pantalla.INICIO_ENCARGADO, Pantalla.INICIO_GERENTE -> SeccionInferior.INICIO
-    // Herramientas del Gerente que se abren desde su inicio (así aparecen en los mockups).
-    Pantalla.ADMINISTRAR_UBICACIONES, Pantalla.EXPORTAR_REPORTE -> SeccionInferior.INICIO
+    // Herramienta del Gerente que se abre desde su inicio (así aparece en los mockups).
+    Pantalla.EXPORTAR_REPORTE -> SeccionInferior.INICIO
     // Detalle y búsqueda trabajan sobre el inventario, así que mantienen esa sección resaltada.
     Pantalla.INVENTARIO, Pantalla.DETALLE_PRODUCTO, Pantalla.BUSCAR_CODIGO, Pantalla.ESCANEAR_CODIGO,
     Pantalla.CONFIRMACION_MOVIMIENTO -> SeccionInferior.INVENTARIO

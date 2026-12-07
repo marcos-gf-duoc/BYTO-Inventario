@@ -3,6 +3,7 @@ package com.byto.inventario.ui.screens.login
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,6 +53,8 @@ import com.byto.inventario.ui.theme.BYTOTheme
 fun PantallaLogin(
     alIngresar: () -> Unit,
     alSinConexion: () -> Unit,
+    alCrearCuenta: () -> Unit,
+    alRecuperarPin: () -> Unit,
     viewModel: LoginViewModel = viewModel(factory = FabricaViewModels.Factory)
 ) {
     val estado by viewModel.estado.collectAsState()
@@ -73,7 +77,9 @@ fun PantallaLogin(
         alCambiarUsuarioId = viewModel::cambiarUsuarioId,
         alCambiarPin = viewModel::cambiarPin,
         alIngresar = viewModel::ingresar,
-        alMantenerTitulo = viewModel::alternarConexionSimulada
+        alMantenerTitulo = viewModel::alternarConexionSimulada,
+        alCrearCuenta = alCrearCuenta,
+        alRecuperarPin = alRecuperarPin
     )
 }
 
@@ -83,7 +89,9 @@ private fun ContenidoLogin(
     alCambiarUsuarioId: (String) -> Unit,
     alCambiarPin: (String) -> Unit,
     alIngresar: () -> Unit,
-    alMantenerTitulo: () -> Unit
+    alMantenerTitulo: () -> Unit,
+    alCrearCuenta: () -> Unit = {},
+    alRecuperarPin: () -> Unit = {}
 ) {
     // El formulario se desplaza (el teclado tapa parte de la pantalla); el botón queda fijo abajo.
     Column(Modifier.fillMaxSize()) {
@@ -181,6 +189,18 @@ private fun ContenidoLogin(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            // EFT: recuperación de PIN y registro. TextButton mide al menos 48 dp de alto.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextButton(onClick = alRecuperarPin, enabled = !estado.ingresando) {
+                    Text(stringResource(R.string.login_olvide_pin))
+                }
+                TextButton(onClick = alCrearCuenta, enabled = !estado.ingresando) {
+                    Text(stringResource(R.string.login_crear_cuenta))
+                }
+            }
         }
 
         Button(
@@ -210,6 +230,8 @@ private fun textoDeError(error: ErrorLogin?, digitosPin: Int): String? = when (e
     ErrorLogin.PIN_OBLIGATORIO -> stringResource(R.string.login_error_pin_obligatorio)
     ErrorLogin.PIN_INCOMPLETO -> stringResource(R.string.login_error_pin_incompleto, digitosPin)
     ErrorLogin.PIN_INCORRECTO -> stringResource(R.string.login_error_pin_incorrecto)
+    ErrorLogin.CUENTA_PENDIENTE -> stringResource(R.string.login_error_cuenta_pendiente)
+    ErrorLogin.CUENTA_INACTIVA -> stringResource(R.string.login_error_cuenta_inactiva)
     null -> null
 }
 

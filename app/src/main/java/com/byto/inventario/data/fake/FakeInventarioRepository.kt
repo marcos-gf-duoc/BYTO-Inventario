@@ -73,7 +73,11 @@ class FakeInventarioRepository(
 
     // ---------- 1. Usuarios ----------
 
-    override suspend fun obtenerUsuariosDemo(): List<Usuario> = llamada { usuarios.toList() }
+    override suspend fun obtenerOperadores(): List<String> =
+        llamada { usuarios.filter { it.perfil == Perfil.OPERADOR }.map { it.id } }
+
+    /** Sin servidor no hay token que invalidar: basta con olvidar la sesión en memoria. */
+    override suspend fun cerrarSesion() = Unit
 
     // ---------- 13. Inicio de sesión ----------
 

@@ -27,8 +27,8 @@ import com.byto.inventario.data.model.Usuario
  */
 interface InventarioRepository {
 
-    /** 1. GET /usuarios/demo — usuarios ficticios, sin PIN (filtro de operador del historial). */
-    suspend fun obtenerUsuariosDemo(): List<Usuario>
+    /** GET /usuarios/operadores — IDs de los operadores activos (filtro de operador del historial). */
+    suspend fun obtenerOperadores(): List<String>
 
     /**
      * 13. POST /sesion — inicia sesión con el ID de usuario y su PIN de 6 dígitos.
@@ -37,6 +37,9 @@ interface InventarioRepository {
      * PIN_INCORRECTO.
      */
     suspend fun autenticar(usuarioId: String, pin: String): Usuario
+
+    /** DELETE /sesion — cierra la sesión en el servidor (el token deja de servir). */
+    suspend fun cerrarSesion()
 
     /** 2. GET /ubicaciones?usuarioId= — ubicaciones del usuario (todas si es Gerente). */
     suspend fun obtenerUbicaciones(usuarioId: String): List<Ubicacion>

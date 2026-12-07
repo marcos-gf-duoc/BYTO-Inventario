@@ -6,8 +6,11 @@ package com.byto.inventario.data.model
 /** Clase de ubicación de BYTO. Solo TIENDA y BODEGA tienen stock. */
 enum class TipoUbicacion { TIENDA, BODEGA, ADMINISTRATIVA }
 
-/** Perfil del usuario simulado; define qué puede ver y hacer. */
-enum class Perfil { OPERADOR, ENCARGADO_BODEGA, GERENTE }
+/**
+ * Perfil del usuario; define qué puede ver y hacer (docs/decisiones_ET.md, "Roles").
+ * ADMINISTRADOR gestiona el sistema (cuentas, PIN y ubicaciones), no el inventario.
+ */
+enum class Perfil { OPERADOR, ENCARGADO_BODEGA, GERENTE, ADMINISTRADOR }
 
 /** Tipos de movimiento de inventario y su efecto en el stock (ver ReglasInventario). */
 enum class TipoMovimiento { ENTRADA, SALIDA, AJUSTE, CONTEO }

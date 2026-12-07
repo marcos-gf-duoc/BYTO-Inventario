@@ -39,6 +39,7 @@ import com.byto.inventario.ui.components.Acceso
 import com.byto.inventario.ui.components.CuadriculaAccesos
 import com.byto.inventario.ui.components.IndicadorCarga
 import com.byto.inventario.ui.components.TarjetaResumen
+import com.byto.inventario.ui.components.TarjetaFeriado
 import com.byto.inventario.ui.components.TituloSeccion
 import com.byto.inventario.ui.navigation.Pantalla
 import com.byto.inventario.ui.theme.BYTOTheme
@@ -83,6 +84,9 @@ private fun ContenidoInicioGerente(estado: EstadoInicioGerente, alAbrir: (Pantal
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
+
+        // EFT: API externa. Ayuda a planificar la reposición antes de un feriado.
+        TarjetaFeriado(estado.feriado, estado.feriadoNoDisponible)
 
         when {
             estado.cargando -> IndicadorCarga()
@@ -129,9 +133,6 @@ private fun ContenidoInicioGerente(estado: EstadoInicioGerente, alAbrir: (Pantal
             listOf(
                 Acceso(stringResource(R.string.acceso_historial), R.drawable.ic_historial) {
                     alAbrir(Pantalla.HISTORIAL)
-                },
-                Acceso(stringResource(R.string.acceso_ubicaciones), R.drawable.ic_ubicacion) {
-                    alAbrir(Pantalla.ADMINISTRAR_UBICACIONES)
                 },
                 Acceso(stringResource(R.string.acceso_exportar_reporte), R.drawable.ic_exportar) {
                     alAbrir(Pantalla.EXPORTAR_REPORTE)

@@ -10,3 +10,17 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+# EFT: Gson llena los DTO de Retrofit por reflexión (lee los nombres de los campos).
+# Si R8 los renombrara o eliminara en el APK de release, el JSON no se podría leer.
+-keep class com.byto.inventario.data.remote.** { *; }
+# Gson lee el tipo de las listas (List<UsuarioDto>) desde la "firma genérica" de cada campo,
+# y Retrofit, las anotaciones de los endpoints: R8 debe conservar ambas.
+-keepattributes Signature, *Annotation*
+
+# Escáner (P17): ML Kit (con su modelo incluido) y CameraX crean partes de sí mismos por
+# reflexión. Al optimizarlos, R8 rompía la apertura de la cámara en el APK de release;
+# por eso se conservan tal como vienen.
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_barcode** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_common** { *; }
+-keep class androidx.camera.** { *; }

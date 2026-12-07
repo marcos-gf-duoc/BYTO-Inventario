@@ -3,6 +3,7 @@ package com.byto.inventario.data.local
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Upsert
 import androidx.room.Update
 import com.byto.inventario.data.model.EstadoAlerta
 import com.byto.inventario.data.model.TipoAlerta
@@ -60,4 +61,12 @@ interface AlertaDao {
 
     @Update
     suspend fun actualizar(alerta: AlertaEntity)
+
+    // ---------- Copia local de lo que entrega el backend (EFT) ----------
+
+    @Upsert
+    suspend fun guardarCopia(alertas: List<AlertaEntity>)
+
+    @Query("DELETE FROM alertas")
+    suspend fun vaciar()
 }

@@ -26,6 +26,15 @@
     <string name="titulo_p15">Exportar reporte</string>
     <string name="titulo_p16">Sin conexión</string>
     <string name="titulo_p17">Escanear código</string>
+    <!-- EFT: pantallas del Administrador -->
+    <string name="titulo_p18">Administración</string>
+    <string name="titulo_p19">Gestión de usuarios</string>
+    <string name="titulo_p20">Editar cuenta</string>
+    <!-- EFT: registro, recuperación, perfil y cambio de PIN -->
+    <string name="titulo_p21">Crear cuenta</string>
+    <string name="titulo_p22">Recuperar PIN</string>
+    <string name="titulo_p23">Mi perfil</string>
+    <string name="titulo_p24">Cambiar PIN</string>
 
     <!-- Barras -->
     <string name="accion_volver">Volver</string>
@@ -43,6 +52,9 @@
     <string name="perfil_operador">Operador</string>
     <string name="perfil_encargado_bodega">Encargado de bodega</string>
     <string name="perfil_gerente">Gerencial</string>
+    <string name="perfil_administrador">Administrador</string>
+    <!-- EFT: datos servidos desde la copia local (Room) porque el backend no responde. -->
+    <string name="aviso_copia_local">Sin conexión: mostrando los datos guardados en el teléfono.</string>
     <string name="tipo_tienda">Tienda</string>
     <string name="tipo_bodega">Bodega</string>
     <string name="tipo_administrativa">Administrativa</string>
@@ -67,6 +79,10 @@
     <string name="login_error_pin_incompleto">El PIN debe tener 6 dígitos (tiene %1$d).</string>
     <string name="login_error_pin_incorrecto">PIN incorrecto. Revísalo e inténtalo de nuevo.</string>
     <string name="login_error_general">No se pudo iniciar sesión. Intenta de nuevo.</string>
+    <string name="login_error_cuenta_pendiente">Tu cuenta espera la aprobación del Administrador.</string>
+    <string name="login_error_cuenta_inactiva">Tu cuenta está desactivada. Contacta al Administrador.</string>
+    <string name="login_olvide_pin">¿Olvidaste tu PIN?</string>
+    <string name="login_crear_cuenta">Crear cuenta</string>
     <string name="demo_sin_conexion_activa">Modo demo: conexión simulada cortada. Mantén presionado el título para restablecerla.</string>
 
     <!-- P02 Selección de ubicación -->
@@ -346,4 +362,118 @@
     <string name="alerta_detalle_descalce">Lo contado difiere del sistema en %1$s unidades. Un Encargado o el Gerente debe revisarlo.</string>
     <string name="alerta_detalle_reposicion_cerrada">La entrada cumple la reposición pendiente de %1$s.</string>
     <string name="alerta_detalle_reposicion">Reposición de %1$s.</string>
+
+    <!-- ========== EFT: Administrador (P18, P19, P20) ========== -->
+    <string name="admin_pendientes">Solicitudes pendientes</string>
+    <string name="admin_solicitudes_pin">Piden recuperar su PIN</string>
+    <string name="admin_activas">Cuentas activas</string>
+    <string name="admin_inactivas">Cuentas inactivas</string>
+    <string name="acceso_gestion_usuarios">Gestionar usuarios</string>
+
+    <string name="filtro_cuentas_pendientes">Pendientes</string>
+    <string name="filtro_cuentas_pin">Piden PIN</string>
+    <string name="filtro_cuentas_activas">Activas</string>
+    <string name="filtro_cuentas_inactivas">Inactivas</string>
+    <string name="filtro_cuentas_todas">Todas</string>
+    <string name="estado_cuenta_pendiente">Pendiente</string>
+    <string name="estado_cuenta_activo">Activa</string>
+    <string name="estado_cuenta_inactivo">Inactiva</string>
+    <string name="cuenta_pidio_pin">Pidió recuperar su PIN</string>
+    <string name="cuenta_tiene_pin_temporal">Tiene un PIN temporal</string>
+    <string name="cuentas_vacio">No hay cuentas en este filtro.</string>
+
+    <string name="cuenta_tiendas_titulo">Tiendas donde trabaja</string>
+    <string name="cuenta_bodega_titulo">Bodega a cargo</string>
+    <string name="cuenta_consulta_titulo">Tiendas que consulta</string>
+    <string name="cuenta_consulta_ayuda">Las tiendas que abastece la bodega elegida.</string>
+    <string name="cuenta_elige_bodega">Elige primero la bodega.</string>
+    <string name="cuenta_gerente_todas">El Gerente ve todas las ubicaciones; no se le asignan.</string>
+    <string name="cuenta_ubicacion_fila">%1$s · %2$s</string>
+    <string name="cuenta_ubicacion_inactiva">%1$s · %2$s (inactiva)</string>
+    <string name="error_tiendas_obligatorias">Elige al menos una tienda.</string>
+    <string name="error_bodega_obligatoria">Elige la bodega a cargo.</string>
+
+    <string name="cuenta_boton_aprobar">Aprobar cuenta</string>
+    <string name="cuenta_boton_rechazar">Rechazar solicitud</string>
+    <string name="cuenta_boton_guardar">Guardar ubicaciones</string>
+    <string name="cuenta_boton_desactivar">Desactivar cuenta</string>
+    <string name="cuenta_boton_reactivar">Reactivar cuenta</string>
+    <string name="cuenta_boton_pin">Generar PIN temporal</string>
+
+    <string name="cuenta_confirmar_rechazar_titulo">¿Rechazar la solicitud de %1$s?</string>
+    <string name="cuenta_confirmar_rechazar_texto">La solicitud se eliminará. La persona tendrá que registrarse de nuevo.</string>
+    <string name="cuenta_confirmar_desactivar_titulo">¿Desactivar %1$s?</string>
+    <string name="cuenta_confirmar_desactivar_texto">La cuenta no podrá ingresar y se cerrarán sus sesiones abiertas. Su historial se conserva.</string>
+    <string name="cuenta_confirmar_pin_titulo">¿Generar un PIN temporal para %1$s?</string>
+    <string name="cuenta_confirmar_pin_texto">El PIN actual dejará de servir. La persona deberá cambiar el temporal al ingresar.</string>
+    <string name="cuenta_confirmar_si">Confirmar</string>
+    <string name="cuenta_confirmar_no">Cancelar</string>
+
+    <string name="pin_temporal_titulo">PIN temporal de %1$s</string>
+    <string name="pin_temporal_texto">Entrégalo a la persona. Se muestra una sola vez y deberá cambiarlo al ingresar.</string>
+    <string name="pin_temporal_entendido">Entendido</string>
+
+    <string name="cuenta_mensaje_aprobada">Cuenta aprobada.</string>
+    <string name="cuenta_mensaje_guardada">Ubicaciones guardadas.</string>
+    <string name="cuenta_mensaje_desactivada">Cuenta desactivada.</string>
+    <string name="cuenta_mensaje_reactivada">Cuenta reactivada.</string>
+    <string name="cuenta_mensaje_error">No se pudo guardar el cambio. Inténtalo de nuevo.</string>
+
+    <!-- ========== EFT: cuenta propia (P21 a P24) ========== -->
+    <string name="accion_mi_perfil">Mi perfil</string>
+
+    <string name="error_campo_obligatorio">Completa este campo.</string>
+    <string name="error_perfil_obligatorio">Elige el perfil que solicitas.</string>
+    <string name="error_perfil_no_permitido">Ese perfil no se puede solicitar.</string>
+    <string name="error_etiqueta_corta">Escribe al menos %1$d caracteres.</string>
+    <string name="error_etiqueta_larga">Máximo %1$d caracteres.</string>
+    <string name="error_pin_incompleto">El PIN debe tener 6 dígitos.</string>
+    <string name="error_pin_debil">Muy fácil de adivinar: evita dígitos iguales o seguidos (como 111111 o 123456).</string>
+    <string name="error_pin_no_coincide">No coincide con el PIN nuevo.</string>
+    <string name="error_pin_repetido">Debe ser distinto de tu PIN actual.</string>
+    <string name="error_pin_actual_incorrecto">El PIN actual no es correcto.</string>
+    <string name="error_servidor_cuenta">No se pudo completar. Inténtalo de nuevo.</string>
+
+    <string name="registro_instruccion">Solicita una cuenta. El Administrador la revisará y te asignará tus ubicaciones.</string>
+    <string name="registro_perfil">Perfil que solicitas</string>
+    <string name="registro_etiqueta">Descripción de la cuenta</string>
+    <string name="registro_etiqueta_ayuda">Por ejemplo, \"Operario Concepción\". No uses tu nombre real.</string>
+    <string name="registro_pin">PIN (6 dígitos)</string>
+    <string name="registro_confirmacion">Repite el PIN</string>
+    <string name="registro_enviar">Enviar solicitud</string>
+    <string name="registro_enviada_titulo">Solicitud enviada</string>
+    <string name="registro_enviada_texto">Tu ID de usuario es %1$s. Anótalo: lo necesitarás para ingresar cuando el Administrador apruebe tu cuenta.</string>
+    <string name="registro_entendido">Ir a iniciar sesión</string>
+
+    <string name="recuperar_instruccion">Escribe tu ID de usuario. El Administrador te entregará un PIN temporal, que deberás cambiar al ingresar.</string>
+    <string name="recuperar_enviar">Pedir PIN temporal</string>
+    <string name="recuperar_enviada">Si la cuenta existe, el Administrador recibió tu solicitud.</string>
+    <string name="recuperar_volver">Volver a iniciar sesión</string>
+
+    <string name="perfil_ubicaciones">Ubicaciones: %1$s</string>
+    <string name="perfil_todas_ubicaciones">Ubicaciones: todas</string>
+    <string name="perfil_sin_ubicaciones">Sin ubicaciones asignadas</string>
+    <string name="perfil_guardar">Guardar descripción</string>
+    <string name="perfil_guardado">Descripción guardada.</string>
+    <string name="perfil_cambiar_pin">Cambiar PIN</string>
+
+    <string name="cambiar_pin_obligatorio">Ingresaste con un PIN temporal. Define tu PIN nuevo para continuar.</string>
+    <string name="cambiar_pin_actual">PIN actual</string>
+    <string name="cambiar_pin_actual_temporal">PIN temporal</string>
+    <string name="cambiar_pin_nuevo">PIN nuevo</string>
+    <string name="cambiar_pin_confirmacion">Repite el PIN nuevo</string>
+    <string name="cambiar_pin_guardar">Guardar PIN</string>
+
+    <!-- ========== EFT: API externa de feriados ========== -->
+    <string name="feriado_titulo">Próximo feriado</string>
+    <string name="feriado_hoy">Hoy es feriado</string>
+    <string name="feriado_manana">Mañana</string>
+    <plurals name="feriado_en_dias">
+        <item quantity="one">En %1$d día</item>
+        <item quantity="other">En %1$d días</item>
+    </plurals>
+    <string name="feriado_aviso_reponer">Planifica la reposición antes del feriado: sube la demanda y no hay despachos.</string>
+    <string name="feriado_copia">Dato guardado: sin conexión con el calendario de feriados.</string>
+    <string name="feriado_no_disponible">No se pudo consultar el calendario de feriados.</string>
+    <string name="feriado_fuente">Fuente: Nager.Date, API pública de feriados.</string>
 </resources>

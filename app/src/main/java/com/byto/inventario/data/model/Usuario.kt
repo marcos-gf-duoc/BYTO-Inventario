@@ -11,11 +11,13 @@ package com.byto.inventario.data.model
  * @param etiqueta texto descriptivo del usuario (por ejemplo "Operario Santiago").
  * @param ubicacionesIds ubicaciones donde puede trabajar (registrar o gestionar).
  * @param ubicacionesConsultaIds ubicaciones que solo puede consultar (caso del Encargado).
+ * @param debeCambiarPin EFT: ingresó con un PIN temporal y debe definir uno nuevo antes de seguir.
  */
 data class Usuario(
     val id: String,
     val etiqueta: String,
     val perfil: Perfil,
     val ubicacionesIds: List<String>,
-    val ubicacionesConsultaIds: List<String> = emptyList()
+    val ubicacionesConsultaIds: List<String> = emptyList(),
+    val debeCambiarPin: Boolean = false
 )

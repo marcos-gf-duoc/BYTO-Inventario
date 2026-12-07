@@ -11,6 +11,7 @@ import com.byto.inventario.data.repository.ReglaNegocioException
 import com.byto.inventario.data.repository.SesionRepository
 import com.byto.inventario.data.repository.SinConexionException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,31 +62,35 @@ class InicioOperadorViewModel(
         viewModelScope.launch {
             _estado.update { it.copy(cargando = it.error, operadorId = usuario.id, error = false) }
             try {
-                // Las dos consultas a la vez: cada una tarda ~300 ms.
-                val pedidoExistencias = async { repositorio.obtenerExistencias(ubicacion.id) }
-                val pedidoReposiciones = async {
-                    repositorio.obtenerAlertas(ubicacion.id, TipoAlerta.REPOSICION, EstadoAlerta.ABIERTA)
-                }
-                val existencias = pedidoExistencias.await()
-                val reposiciones = pedidoReposiciones.await()
+                // coroutineScope: si un async falla, el error vuelve a este try/catch.
+                // Sin él, el error también se propagaría a viewModelScope y cerraría la app.
+                coroutineScope {
+                    // Las dos consultas a la vez: cada una tarda ~300 ms.
+                    val pedidoExistencias = async { repositorio.obtenerExistencias(ubicacion.id) }
+                    val pedidoReposiciones = async {
+                        repositorio.obtenerAlertas(ubicacion.id, TipoAlerta.REPOSICION, EstadoAlerta.ABIERTA)
+                    }
+                    val existencias = pedidoExistencias.await()
+                    val reposiciones = pedidoReposiciones.await()
 
-                // El estado de cada existencia ya viene calculado por el repositorio (umbrales del dominio).
-                val estados = existencias.map { it.estado }
-                // mapNotNull descarta los null: si una alerta no tuviera producto, se omite.
-                val productosConReposicion = reposiciones.mapNotNull { alerta ->
-                    val producto = existencias
-                        .find { it.producto.codigoInterno == alerta.codigoInterno }?.producto
-                    producto?.let { ReposicionPendiente(it, alerta.declaradaPorId.orEmpty()) }
-                }
+                    // El estado de cada existencia ya viene calculado por el repositorio (umbrales del dominio).
+                    val estados = existencias.map { it.estado }
+                    // mapNotNull descarta los null: si una alerta no tuviera producto, se omite.
+                    val productosConReposicion = reposiciones.mapNotNull { alerta ->
+                        val producto = existencias
+                            .find { it.producto.codigoInterno == alerta.codigoInterno }?.producto
+                        producto?.let { ReposicionPendiente(it, alerta.declaradaPorId.orEmpty()) }
+                    }
 
-                _estado.update {
-                    it.copy(
-                        cargando = false,
-                        productosBajo = estados.count { e -> e == EstadoStock.BAJO },
-                        productosCritico = estados.count { e -> e == EstadoStock.CRITICO },
-                        productosSinStock = estados.count { e -> e == EstadoStock.SIN_STOCK },
-                        reposiciones = productosConReposicion
-                    )
+                    _estado.update {
+                        it.copy(
+                            cargando = false,
+                            productosBajo = estados.count { e -> e == EstadoStock.BAJO },
+                            productosCritico = estados.count { e -> e == EstadoStock.CRITICO },
+                            productosSinStock = estados.count { e -> e == EstadoStock.SIN_STOCK },
+                            reposiciones = productosConReposicion
+                        )
+                    }
                 }
             } catch (e: SinConexionException) {
                 _estado.update { it.copy(irASinConexion = true) }

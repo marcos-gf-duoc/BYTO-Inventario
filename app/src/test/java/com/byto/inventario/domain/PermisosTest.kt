@@ -1,6 +1,8 @@
 package com.byto.inventario.domain
 
 import com.byto.inventario.data.fake.DatosSinteticos
+import com.byto.inventario.data.model.Perfil
+import com.byto.inventario.data.model.Usuario
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,14 +50,28 @@ class PermisosTest {
         assertTrue(Permisos.puedeRevisarDescalces(usuario("GE-001")))
     }
 
-    // ---------- Administrar ubicaciones (P14) ----------
+    // ---------- Administrador (EFT): ubicaciones (P14) y cuentas (P19) ----------
+
+    private val administrador = Usuario("AD-001", "Administrador BYTO", Perfil.ADMINISTRADOR, emptyList())
 
     @Test
-    fun soloElGerenteAdministraUbicaciones() {
-        assertTrue(Permisos.puedeAdministrarUbicaciones(usuario("GE-001")))
-        assertFalse(Permisos.puedeAdministrarUbicaciones(usuario("EB-001")))
-        assertFalse(Permisos.puedeAdministrarUbicaciones(usuario("OP-001")))
+    fun soloElAdministradorAdministraUbicacionesYCuentas() {
+        assertTrue(Permisos.puedeAdministrarUbicaciones(administrador))
+        assertTrue(Permisos.puedeAdministrarCuentas(administrador))
+        // El Gerente gestiona el negocio, no el sistema.
+        listOf("GE-001", "EB-001", "OP-001").forEach { id ->
+            assertFalse(Permisos.puedeAdministrarUbicaciones(usuario(id)))
+            assertFalse(Permisos.puedeAdministrarCuentas(usuario(id)))
+        }
         assertFalse(Permisos.puedeAdministrarUbicaciones(null))
+    }
+
+    @Test
+    fun elAdministradorNoEligeUbicacionNiRegistraMovimientos() {
+        assertFalse(Permisos.necesitaElegirUbicacion(administrador))
+        assertTrue(Permisos.necesitaElegirUbicacion(usuario("GE-001")))
+        assertFalse(Permisos.puedeRegistrarMovimientos(administrador, ubicacion("T-ST-1")))
+        assertFalse(Permisos.puedeRevisarDescalces(administrador))
     }
 
     @Test

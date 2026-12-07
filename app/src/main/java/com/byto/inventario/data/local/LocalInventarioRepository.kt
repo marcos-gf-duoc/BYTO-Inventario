@@ -42,10 +42,17 @@ import java.util.Locale
  * Los usuarios simulados no se guardan en la base: son fijos y vienen de [DatosSinteticos].
  *
  * @param retardoMs espera simulada de cada llamada, como si fuera por la red.
+ * @param cargarDatosIniciales true (E2): llena la base vacía con DatosSinteticos. false (EFT):
+ * la base es solo la copia local de lo que entrega el backend y empieza vacía.
+ *
+ * EFT: la app usa el backend (RemoteInventarioRepository) y esta clase cumple el papel de
+ * **copia local** para consultar sin conexión (ver InventarioConCopiaLocal). Las funciones
+ * de lectura sirven igual; las de "Copia local" al final guardan lo que llega del servidor.
  */
 class LocalInventarioRepository(
     private val baseDatos: BytoDatabase,
-    private val retardoMs: Long = 300
+    private val retardoMs: Long = 300,
+    private val cargarDatosIniciales: Boolean = true
 ) : InventarioRepository, SimuladorConexion {
 
     /** @Volatile: se cambia desde la UI y se lee desde corrutinas; todas ven el último valor. */
@@ -91,6 +98,10 @@ class LocalInventarioRepository(
      */
     private suspend fun cargarDatosInicialesSiFaltan() {
         if (datosRevisados) return
+        if (!cargarDatosIniciales) {
+            datosRevisados = true
+            return
+        }
         baseDatos.withTransaction {
             if (ubicacionDao.contar() == 0) {
                 ubicacionDao.insertarTodas(DatosSinteticos.ubicaciones.map { it.aEntidad() })
@@ -105,7 +116,11 @@ class LocalInventarioRepository(
 
     // ---------- 1. Usuarios ----------
 
-    override suspend fun obtenerUsuariosDemo(): List<Usuario> = llamada { usuarios.toList() }
+    override suspend fun obtenerOperadores(): List<String> =
+        llamada { usuarios.filter { it.perfil == Perfil.OPERADOR }.map { it.id } }
+
+    /** Sin servidor no hay token que invalidar: basta con olvidar la sesión en memoria. */
+    override suspend fun cerrarSesion() = Unit
 
     // ---------- 13. Inicio de sesión ----------
 
@@ -426,5 +441,42 @@ class LocalInventarioRepository(
         alertaAbierta(TipoAlerta.REPOSICION, ubicacionId, codigoInterno)?.let {
             alertaDao.actualizar(it.copy(estado = EstadoAlerta.CERRADA).aEntidad())
         }
+    }
+
+    // ---------- Copia local del backend (EFT) ----------
+
+    /** Ubicaciones guardadas: en la copia local son exactamente las que el servidor le mostró al usuario. */
+    suspend fun ubicacionesGuardadas(): List<Ubicacion> = llamada {
+        ubicacionDao.obtenerTodas().map { it.aModelo() }
+    }
+
+    suspend fun guardarUbicaciones(lista: List<Ubicacion>) = llamada {
+        ubicacionDao.guardarCopia(lista.map { it.aEntidad() })
+    }
+
+    /** Guarda productos y existencias juntos: una existencia sin su producto no se podría mostrar. */
+    suspend fun guardarExistencias(lista: List<ExistenciaDetalle>) = llamada {
+        productoDao.guardarCopia(lista.map { it.producto.aEntidad() }.distinctBy { it.codigoInterno })
+        existenciaDao.guardarCopia(lista.map { it.existencia.aEntidad() })
+    }
+
+    suspend fun guardarMovimientos(lista: List<Movimiento>) = llamada {
+        movimientoDao.guardarCopia(lista.map { it.aEntidad() })
+    }
+
+    suspend fun guardarAlertas(lista: List<Alerta>) = llamada {
+        alertaDao.guardarCopia(lista.map { it.aEntidad() })
+    }
+
+    /**
+     * Borra toda la copia. Se llama al iniciar y al cerrar sesión: los datos guardados son
+     * los que vio un usuario, y no deben quedar a la vista del siguiente (Caso §5.1).
+     */
+    suspend fun vaciar() = llamada {
+        alertaDao.vaciar()
+        movimientoDao.vaciar()
+        existenciaDao.vaciar()
+        productoDao.vaciar()
+        ubicacionDao.vaciar()
     }
 }

@@ -1,195 +1,285 @@
 # BYTO Inventario
 
-App móvil de gestión de inventario multi-tienda para Android, desarrollada como proyecto académico en la asignatura **DSY1105 — Desarrollo de Aplicaciones Móviles** · Duoc UC, Escuela de Informática y Telecomunicaciones.
+App móvil de gestión de inventario multitienda para Android, con **backend propio de dos microservicios Spring Boot**. Proyecto académico de la asignatura **DSY1105 — Desarrollo de Aplicaciones Móviles** · Duoc UC, Escuela de Informática y Telecomunicaciones.
 
-**Entrega 2 — Evaluación Parcial 2.** Todos los datos de la app son ficticios.
+**Examen Final Transversal (EFT).** Todos los datos son ficticios: no hay nombres, RUT, correos ni marcas reales.
+
+| | |
+|---|---|
+| **APK firmado** | [`release/BYTO-v2.0-release.apk`](release/BYTO-v2.0-release.apk) (versión 2.0) |
+| **Almacén de firma (.jks)** | [`keystore/byto-release.jks`](keystore/byto-release.jks) — ver [Firma del APK](#firma-del-apk) |
+| **Pruebas unitarias** | 247 en la app (cobertura **93,1 %** de líneas) + 65 en el backend |
+| **Documentación técnica** | [`docs/decisiones_ET.md`](docs/decisiones_ET.md) · [`docs/arquitectura_API.md`](docs/arquitectura_API.md) · [`docs/plan_ET.md`](docs/plan_ET.md) |
+
+---
+
+## Equipo
+
+| Integrante | Rol principal |
+|---|---|
+| Marcos Godoy | Backend: microservicios Spring Boot, base de datos y seguridad (sesiones, BCrypt, permisos por rol); integración de la app con Retrofit; firma del APK |
+| Caden Nieto | App móvil: pantallas en Jetpack Compose, formularios con validación por campo, animaciones y accesibilidad; API externa de feriados; pruebas unitarias |
+
+Ambos integrantes participaron en el diseño, la planificación (Trello) y la revisión del código.
+
+**Docente:** Freddy Campos · **Sede:** Padre Alonso de Ovalle · **Asignatura:** DSY1105 — Desarrollo de Aplicaciones Móviles · **Institución:** Duoc UC
 
 ---
 
 ## Descripción
 
-BYTO Inventario permite a operadores, encargados de bodega y gerentes gestionar el stock de productos distribuidos en las tiendas y bodegas de la red BYTO. Reemplaza el registro manual en planillas Excel por una app que registra movimientos, genera alertas automáticas y exporta reportes.
+BYTO es una red ficticia de 9 tiendas y 3 bodegas regionales (Santiago, La Serena y Concepción). La app reemplaza el registro en planillas: cada persona consulta y registra el stock desde su celular, la app genera alertas automáticas (stock bajo, descalces de conteo, reposiciones) y el Gerente audita y exporta reportes.
 
-En esta entrega la app funciona sin backend: los datos se guardan en el teléfono con Room. La conexión con un backend Spring Boot (API REST) queda para una entrega posterior, sin cambiar las pantallas.
+**Necesidad que resuelve:** el stock se registraba a mano y tarde, sin trazabilidad de quién movió qué. Con BYTO cada movimiento queda registrado con su operador (ID anonimizado), hora y efecto en el stock, y las alertas avisan antes de quedar sin producto.
+
+---
+
+## Funcionalidades
+
+### Cuatro roles con privilegios diferenciados
+| Rol | Qué puede hacer |
+|---|---|
+| **Operador** | Elegir su tienda, buscar o escanear productos, registrar entradas, salidas, ajustes y conteos, ver alertas y su propio historial |
+| **Encargado de bodega** | Consultar su bodega y las tiendas que abastece, revisar descalces, declarar reposiciones, ver el historial de sus ubicaciones y exportar |
+| **Gerente** (negocio) | Tablero global, alertas e historial de todas las ubicaciones, revisar descalces y exportar reportes |
+| **Administrador** (sistema) | Aprobar o rechazar registros, asignar ubicaciones, desactivar cuentas, generar PIN temporales y activar o desactivar ubicaciones. No ve stock |
+
+Los permisos se revisan en la app (para mostrar u ocultar acciones) **y en el backend**, que es la autoridad: responde 403 si el rol no corresponde.
+
+### Cuenta de usuario
+- **Inicio de sesión** con ID anonimizado (por ejemplo `OP-001`) y PIN de 6 dígitos.
+- **Registro de usuarios:** la cuenta queda pendiente hasta que el Administrador la aprueba.
+- **Recuperación de contraseña (PIN):** el Administrador entrega un PIN temporal y la app obliga a cambiarlo al ingresar.
+- **Modificación de perfil:** cambiar la descripción visible y el PIN.
+- Se rechazan los PIN débiles (dígitos iguales o seguidos) y los PIN se guardan con hash **BCrypt**.
+
+### Inventario
+Inventario por ubicación con búsqueda y filtros · detalle de producto · búsqueda por código EAN-13 manual o con cámara · registro de movimientos con stock resultante en vivo · alertas automáticas · reposiciones · historial de auditoría con filtros · tablero del Gerente · exportación a CSV.
+
+### Requisitos técnicos del EFT
+| Requisito | Cómo se cumple |
+|---|---|
+| Backend propio con microservicios | `backend/usuarios` (8081) y `backend/inventario` (8082), Spring Boot 4.2 + Java 21 + H2 |
+| CRUD desde la interfaz | Crear (registro, movimientos, reposiciones), leer (inventario, alertas, historial, cuentas), actualizar (aprobar, perfil, PIN, ubicaciones, descalces) y eliminar (rechazar una solicitud) |
+| Almacenamiento local y externo | Backend = fuente de verdad compartida. Room = copia local para consultar **sin conexión** (aviso "mostrando los datos guardados") y respaldo de los feriados |
+| API externa (Retrofit) | Feriados de Chile ([Nager.Date](https://date.nager.at)): tarjeta "Próximo feriado" para planificar reposiciones |
+| Recursos nativos | Cámara con linterna (escáner EAN-13 con CameraX + ML Kit), guardado de archivos (CSV), compartir con otras apps y vibración |
+| POO | Herencia y polimorfismo en las reglas de movimiento (`ReglaMovimiento` y subclases) y en los errores (`ErrorByto`, `ErrorNegocio` y subclases) |
+| Formularios validados | Error por campo con ícono y texto en todos los formularios; reglas en `domain/` (app) y en los servicios (backend) |
+| Animaciones | Transiciones entre pantallas, mensajes de error, listas, stock resultante, confirmaciones, tarjetas y avisos |
+| Pruebas unitarias ≥ 80 % | 93,1 % de líneas con JUnit, MockK, kotlinx-coroutines-test y Robolectric (JaCoCo) |
+| APK firmado | `release/BYTO-v2.0-release.apk`, firmado con `keystore/byto-release.jks` |
 
 ---
 
 ## Capturas de pantalla
 
-Tomadas en el emulador con los datos sintéticos; están en [`docs/capturas/`](docs/capturas/).
+Tomadas en el emulador con los datos de demostración; están en [`docs/capturas/`](docs/capturas/).
 
 | Pantalla | Capturas |
 |---|---|
 | P00 Splash | [Splash del sistema](docs/capturas/P00_splash_sistema.png) · [Pantalla de carga](docs/capturas/P00_splash_carga.png) |
-| P01 Login | [ID y PIN](docs/capturas/P01_login.png) · [Error de validación](docs/capturas/P01_login_error_validacion.png) |
+| P01 Login | [ID y PIN](docs/capturas/P01_login.png) · [Error de validación](docs/capturas/P01_login_error_validacion.png) · [Cuenta pendiente](docs/capturas/P01_login_cuenta_pendiente.png) |
+| P04 Inicio Encargado | [Próximo feriado (API externa)](docs/capturas/P04_inicio_encargado_feriado.png) · [Feriado guardado, sin internet](docs/capturas/P04_feriado_dato_guardado.png) |
+| P06 Inventario | [Sin conexión con el backend: copia local](docs/capturas/P06_inventario_sin_conexion_copia_local.png) |
 | P08 Buscar por código | [Resultado](docs/capturas/P08_buscar_resultado.png) · [Error de validación](docs/capturas/P08_buscar_error_validacion.png) |
 | P09 Registrar movimiento | [Stock resultante](docs/capturas/P09_registrar_stock_resultante.png) · [Error de validación](docs/capturas/P09_registrar_error_validacion.png) |
 | P11 Alertas | [Alertas abiertas](docs/capturas/P11_alertas.png) |
 | P12 Declarar reposición | [Campos obligatorios](docs/capturas/P12_reposicion_campos_obligatorios.png) · [Reposición ya abierta](docs/capturas/P12_reposicion_ya_abierta.png) |
 | P13 Historial | [Movimientos](docs/capturas/P13_historial.png) · [Error de rango de fechas](docs/capturas/P13_historial_error_rango.png) |
 | P14 Ubicaciones | [Listado](docs/capturas/P14_ubicaciones.png) · [Confirmar desactivación](docs/capturas/P14_ubicaciones_confirmar.png) |
-| P15 Exportar reporte | [Formulario](docs/capturas/P15_exportar.png) · [Error de validación](docs/capturas/P15_exportar_error_validacion.png) · [Compartir el reporte](docs/capturas/P15_exportar_compartir.png) |
-| P17 Escanear código | [Sin permiso de cámara](docs/capturas/P17_escaner_sin_permiso.png) · [Vista de la cámara (emulador)](docs/capturas/P17_escaner_camara_emulador.png) |
+| P15 Exportar reporte | [Formulario](docs/capturas/P15_exportar.png) · [Error de validación](docs/capturas/P15_exportar_error_validacion.png) · [Compartir](docs/capturas/P15_exportar_compartir.png) |
+| P17 Escanear código | [Sin permiso de cámara](docs/capturas/P17_escaner_sin_permiso.png) · [Vista de la cámara](docs/capturas/P17_escaner_camara_emulador.png) |
+| P18 Inicio Administrador | [Resumen de cuentas](docs/capturas/P18_inicio_administrador.png) |
+| P20 Editar cuenta | [Aprobar sin tiendas: error del campo](docs/capturas/P20_editar_cuenta_error_validacion.png) |
+| P21 Crear cuenta | [ID asignado](docs/capturas/P21_registro_id_asignado.png) |
+| P23 Mi perfil | [Datos y descripción](docs/capturas/P23_mi_perfil.png) |
+| P24 Cambiar PIN | [Cambio obligatorio del PIN temporal](docs/capturas/P24_cambio_pin_obligatorio.png) |
 
 ---
 
-## Stack tecnológico
-
-| Componente | Tecnología |
-|---|---|
-| Lenguaje | Kotlin |
-| UI | Jetpack Compose + Material 3 |
-| Arquitectura | MVVM (pantalla → ViewModel → repositorio) |
-| Navegación | Navigation Compose |
-| Estado | StateFlow + ViewModel |
-| Persistencia local | Room (SQLite), con KSP |
-| Cámara y escáner | CameraX + ML Kit Barcode Scanning (modelo incluido, funciona sin conexión; acepta los EAN-13 del catálogo y avisa ante cualquier otro código) |
-| Inyección de dependencias | Manual (AppContainer) |
-| Pruebas | JUnit (unitarias) y AndroidJUnit4 (instrumentadas, con Room en memoria) |
-| Control de versiones | Git + GitHub |
-
----
-
-## Estructura del proyecto
+## Arquitectura
 
 ```
-com.byto.inventario
-├── di/                  Inyección de dependencias (AppContainer, FabricaViewModels)
-├── domain/              Lógica pura con pruebas: ReglasInventario, ValidadorEan, Permisos,
-│                        Fechas, Regiones, ValidacionLogin, ValidacionReposicion, ReporteCsv
+App Android (Kotlin + Compose, MVVM)
+   Pantalla (Composable) ──eventos──▶ ViewModel (StateFlow) ──▶ Repositorio (interfaz)
+                                                                  │
+                     ┌────────────────────────────────────────────┼──────────────────────┐
+                     ▼                                            ▼                      ▼
+     InventarioConCopiaLocal                         RemoteCuentasRepository   RemoteFeriadosRepository
+     ├─ RemoteInventarioRepository ─Retrofit─┐       (Retrofit)                (Retrofit, sin token)
+     └─ Room (copia local)                   │              │                          │
+                                             ▼              ▼                          ▼
+                        Microservicio inventario ◀──valida token── Microservicio usuarios     API Nager.Date
+                        :8082 · H2                                 :8081 · H2                  (externa, HTTPS)
+```
+
+- **App:** MVVM por capas. Los Composables solo dibujan y envían eventos; cada ViewModel expone su estado con `StateFlow`; las reglas puras viven en `domain/`; los ViewModels solo conocen interfaces de repositorio.
+- **Backend:** cada microservicio tiene sus capas `controlador → servicio → repositorio (Spring Data JPA) → modelo (entidades)` y su propia base de datos. El de inventario no guarda usuarios: valida cada token preguntándole al de usuarios.
+- Detalle completo en [`docs/arquitectura_API.md`](docs/arquitectura_API.md).
+
+### Estructura del repositorio
+```
+app/src/main/java/com/byto/inventario
+├── di/            AppContainer y FabricaViewModels (dependencias creadas a mano)
+├── domain/        Reglas puras: ReglaMovimiento, ReglasInventario, ValidadorEan, Permisos,
+│                  validaciones de formularios, Feriados, ReporteCsv…
 ├── data/
-│   ├── model/           Modelos (Producto, Existencia, Movimiento, Alerta, Ubicacion, Usuario…)
-│   ├── repository/      Contratos (InventarioRepository, SesionRepository, SimuladorConexion)
-│   ├── local/           Room: BytoDatabase, entidades, DAOs y LocalInventarioRepository
-│   └── fake/            Datos sintéticos y repositorio en memoria (para pruebas)
-├── dispositivo/         Recursos del teléfono: Vibrador, EscritorArchivos
-└── ui/
-    ├── theme/           Colores y tipografía accesibles
-    ├── navigation/      Rutas, NavHost y SesionViewModel
-    ├── components/      Componentes reutilizables (chips de estado, MensajeError…)
-    └── screens/         Una carpeta por pantalla (incluyendo splash y login), con su Pantalla y ViewModel
+│   ├── model/       Modelos de la app
+│   ├── repository/  Interfaces, InventarioConCopiaLocal, jerarquía de errores (ErrorByto)
+│   ├── remote/      Retrofit: ApiUsuarios, ApiInventario, ApiFeriados, DTO y repositorios remotos
+│   ├── local/       Room: base de datos, entidades, DAOs y copia local
+│   └── fake/        Datos de demostración y repositorio en memoria (pruebas)
+├── dispositivo/   Vibrador, EscritorArchivos
+└── ui/            theme, navigation, components y screens/<pantalla> (Pantalla + ViewModel)
+backend/
+├── usuarios/      com.byto.ms.usuarios: modelo, repositorio, servicio, controlador, excepcion, dto, config
+└── inventario/    com.byto.ms.inventario: ídem + regla (ReglaMovimiento) y seguridad (Permisos, ClienteUsuarios)
+release/           APK firmado
+keystore/          Almacén de firma (.jks)
+docs/              Decisiones, arquitectura, plan, capturas y anexos
 ```
 
 ---
 
-## Perfiles de usuario
+## Endpoints
 
-| Perfil | Qué puede hacer |
-|---|---|
-| **Operador** | Seleccionar su tienda, escanear o buscar productos, registrar movimientos (entrada, salida, ajuste, conteo) y ver su historial |
-| **Encargado de bodega** | Consultar stock, ver alertas, revisar descalces, declarar reposiciones y ver el historial de sus ubicaciones |
-| **Gerente** | Tablero analítico, alertas e historial de todas las ubicaciones, administrar ubicaciones y exportar/compartir reportes |
-
----
-
-## Pantallas implementadas
-
-| Código | Pantalla |
-|---|---|
-| P00 | Splash: splash del sistema (SplashScreen API) y pantalla de carga en Jetpack Compose |
-| P01 | Login con ID de usuario y PIN de 6 dígitos; el repositorio verifica las credenciales |
-| P02 | Selección de ubicación |
-| P03 | Inicio Operador |
-| P04 | Inicio Encargado |
-| P05 | Inicio Gerente |
-| P06 | Inventario de la ubicación activa |
-| P07 | Detalle de producto |
-| P08 | Buscar por código de barras (manual o con cámara) |
-| P09 | Registrar movimiento |
-| P10 | Confirmación de movimiento |
-| P11 | Alertas abiertas con filtros por tipo y "Marcar revisado" para descalces |
-| P12 | Declarar reposición (Encargado), con validación por campo |
-| P13 | Historial / auditoría con filtros por ubicación, fechas, operador y tipo |
-| P14 | Administrar ubicaciones (Gerente): activar o desactivar tiendas y bodegas |
-| P15 | Exportar reporte (Gerente): stock, movimientos o alertas en CSV con opción de compartir |
-| P16 | Sin conexión |
-| P17 | Escanear código: lectura de EAN-13 con la cámara (CameraX + ML Kit), aviso de error ante QR u otros códigos y vibración al leer |
-
-### Funcionalidades transversales implementadas
-
-| Funcionalidad | Detalle |
-|---|---|
-| Persistencia local | Room: movimientos, alertas y estado de las ubicaciones se conservan al cerrar la app |
-| Recursos nativos | Cámara (escáner EAN-13 con linterna y manejo del permiso), almacenamiento ("Guardar como"), compartir archivos (`Intent.ACTION_SEND` para CSV) y vibración |
-| Formularios validados | Errores por campo con ícono y texto en todos los formularios (P01, P08, P09, P12, P13 y P15); reglas en `domain/` con pruebas unitarias |
-| Animaciones | Transiciones entre pantallas, splash de carga (P00), resultado de búsqueda (P08), stock resultante (P09), confirmación (P10), filas de listas (P11, P13), estado de ubicaciones (P14), marco del escáner (P17) y mensajes de error |
-| Accesibilidad | Botones de 48 dp o más, contraste ≥ 4,5:1, estados siempre con texto además del color y descripciones para TalkBack |
-| Privacidad | Solo IDs anonimizados (OP-001, EB-001…); login con ID y PIN ficticio de 6 dígitos que las pantallas nunca reciben; los datos no se respaldan en la nube; únicos permisos: cámara y vibración |
-
----
-
-## Datos sintéticos
-
-En el primer arranque la app guarda en Room estos datos ficticios; desde ahí, cada cambio queda guardado:
-
-- **13 ubicaciones**: Casa Matriz, 3 bodegas regionales y 9 tiendas (Santiago, La Serena, Concepción)
-- **4 usuarios simulados con PIN de 6 dígitos**: 2 operadores, 1 encargado de bodega y 1 gerente
-- **25 productos** en 5 categorías: Tecnología, Deportes, Ropa Hombre, Ropa Mujer, Muebles
-- **300 existencias** (12 ubicaciones × 25 productos)
-- **6 movimientos históricos** y **7 alertas iniciales** preconfiguradas
-
-| Usuario | Perfil | Ubicaciones |
+### Propios — microservicio de usuarios (`http://localhost:8081`)
+| Método y ruta | Para qué | Quién |
 |---|---|---|
-| OP-001 · Operario Santiago | Operador | T-ST-1, T-ST-2, T-ST-3 |
-| OP-002 · Operario La Serena | Operador | T-LS-1, T-LS-2, T-LS-3 |
-| EB-001 · Encargado Bodega Santiago | Encargado de bodega | B-ST-1 y consulta de T-ST-1 a T-ST-3 |
-| GE-001 · Gerente BYTO | Gerente | Todas |
+| `POST /api/v1/sesion` | Iniciar sesión → token + usuario | Todos |
+| `GET /api/v1/sesion` | Dueño del token (también lo usa el microservicio de inventario) | Con sesión |
+| `DELETE /api/v1/sesion` | Cerrar sesión | Con sesión |
+| `POST /api/v1/usuarios/registro` | Registrarse (queda pendiente) | Sin sesión |
+| `POST /api/v1/usuarios/recuperacion` | Pedir un PIN temporal | Sin sesión |
+| `GET` / `PUT /api/v1/perfil` | Ver y editar la descripción propia | Con sesión |
+| `PUT /api/v1/perfil/pin` | Cambiar el PIN | Con sesión |
+| `GET /api/v1/usuarios/operadores` | Operadores activos (filtro del historial) | Encargado, Gerente |
+| `GET /api/v1/usuarios?estado=&solicitudesPin=` | Listar cuentas | Administrador |
+| `GET` / `PUT` / `DELETE /api/v1/usuarios/{id}` | Ver, aprobar/desactivar/asignar ubicaciones, rechazar solicitud | Administrador |
+| `POST /api/v1/usuarios/{id}/pin-temporal` | Generar PIN temporal | Administrador |
 
-Cada usuario tiene un PIN ficticio de 6 dígitos. Están definidos en un solo lugar, `DatosSinteticos.pinesDemo` (`app/src/main/java/com/byto/inventario/data/fake/DatosSinteticos.kt`), y listados en la guía de demostración.
-
----
-
-## Reglas de negocio
-
-| Movimiento | Efecto en stock | Validaciones |
+### Propios — microservicio de inventario (`http://localhost:8082`)
+| Método y ruta | Para qué | Quién |
 |---|---|---|
-| Entrada | stock + cantidad | cantidad > 0 |
-| Salida | stock − cantidad | cantidad > 0; no superar stock actual |
-| Ajuste | stock ± cantidad | cantidad ≠ 0; motivo obligatorio; resultado ≥ 0 |
-| Conteo | stock = contado | cantidad ≥ 0; genera alerta de descalce si difiere |
+| `GET /api/v1/ubicaciones` | Ubicaciones del usuario | Con sesión |
+| `PATCH /api/v1/ubicaciones/{id}` | Activar o desactivar | Administrador |
+| `GET /api/v1/ubicaciones/{id}/existencias?q=&estado=` | Inventario con búsqueda y filtro | Operador, Encargado, Gerente |
+| `GET /api/v1/ubicaciones/{id}/existencias/{codigo}` | Detalle de un producto | Ídem |
+| `GET /api/v1/productos` · `GET /api/v1/productos/ean/{ean}` | Catálogo · producto por código de barras | Con sesión |
+| `POST /api/v1/movimientos` | Registrar entrada, salida, ajuste o conteo | Operador |
+| `GET /api/v1/movimientos?ubicacionId=&usuarioId=&tipo=&desde=&hasta=` | Historial de auditoría | Según el rol |
+| `GET /api/v1/alertas?ubicacionId=&tipo=&estado=` | Alertas | Operador, Encargado, Gerente |
+| `POST /api/v1/alertas/reposicion` | Declarar reposición | Encargado |
+| `PATCH /api/v1/alertas/{id}` | Marcar descalce revisado | Encargado, Gerente |
+| `GET /api/v1/tablero` | Resumen global | Gerente |
 
-Umbrales de stock: Normal ≥ 10 · Bajo 5–9 · Crítico 1–4 · Sin stock 0. Bajo 10 se abre automáticamente una alerta de stock bajo.
+Errores en todos los endpoints: `{ "codigo": "STOCK_INSUFICIENTE", "mensaje": "…" }` (lista de códigos en [`docs/arquitectura_API.md`](docs/arquitectura_API.md)).
+
+### Externo
+| Método y ruta | Para qué |
+|---|---|
+| `GET https://date.nager.at/api/v3/PublicHolidays/{año}/CL` | Feriados nacionales de Chile (pública, sin clave) |
 
 ---
 
 ## Cómo ejecutar el proyecto
 
-1. Clonar el repositorio:
-   ```bash
-   git clone https://github.com/marcos-gf-duoc/BYTO-Inventario.git
-   ```
-2. Abrir la carpeta en **Android Studio** (una versión reciente, compatible con Android Gradle Plugin 9.4).
-3. Esperar a que termine la sincronización de Gradle (o usar **File › Sync Project with Gradle Files**).
-4. Elegir un emulador o teléfono con **Android 8.0 (API 26)** o superior.
-5. Ejecutar con **Run › Run 'app'** e iniciar sesión en el login (P01) con un ID de usuario y su PIN de demostración (ver "Datos sintéticos").
+### Requisitos
+- **Android Studio** reciente (compatible con Android Gradle Plugin 9.4) y un emulador o teléfono con **Android 8.0 (API 26)** o superior.
+- **Java 21** (JDK) para el backend. El wrapper de Maven (`mvnw`) descarga Maven solo. La primera vez se necesita internet para descargar las dependencias.
 
-> No se requiere backend, cuentas ni claves.
-
-**Probar el escáner (P17):** abre `docs/anexos/codigos_prueba_EAN13.html` en el navegador (o imprímelo al 100 %) y escanea cualquiera de los 25 códigos desde Buscar por código › Escanear con cámara. En el emulador, configura la cámara trasera como *Webcam0* en el Device Manager, o usa un teléfono real.
-
-**Ver la pantalla Sin conexión (P16):** en el login, mantén presionado el título "BYTO" para cortar la conexión simulada; repite el gesto para restablecerla.
-
-**Volver a los datos iniciales:** Ajustes de Android › Apps › BYTO › Almacenamiento › Borrar datos.
-
-### Pruebas
-
+### 1. Clonar
 ```bash
-./gradlew testDebugUnitTest            # pruebas unitarias (reglas del dominio, repositorio en memoria y login)
-./gradlew connectedDebugAndroidTest    # pruebas instrumentadas (Room y lector de códigos), con un emulador encendido
+git clone https://github.com/marcos-gf-duoc/BYTO-Inventario.git
 ```
 
-También se pueden ejecutar desde Android Studio: clic derecho sobre la carpeta `test` o `androidTest` › **Run Tests**.
+### 2. Encender el backend (primero usuarios, después inventario)
+En dos terminales:
+```bash
+cd backend/usuarios
+mvnw.cmd spring-boot:run        # Windows  (./mvnw spring-boot:run en macOS/Linux) → puerto 8081
+
+cd backend/inventario
+mvnw.cmd spring-boot:run        # → puerto 8082
+```
+También se pueden abrir en IntelliJ IDEA y ejecutar `UsuariosApplication` e `InventarioApplication` con Java 21. En el primer arranque cada servicio crea su base H2 en `datos/` con los datos de demostración.
+
+- Ver las tablas: `http://localhost:8081/h2-console` y `http://localhost:8082/h2-console` (JDBC URL `jdbc:h2:file:./datos/usuarios` o `jdbc:h2:file:./datos/inventario`, usuario `sa`, sin contraseña).
+- Volver a los datos iniciales: detener el servicio y borrar su carpeta `datos/`.
+
+### 3. Ejecutar la app
+1. Abrir la carpeta del proyecto en Android Studio y esperar la sincronización de Gradle.
+2. Encender el emulador (o conectar el teléfono por USB) y presionar **Run › Run 'app'**.
+
+**Conexión app ↔ backend:** Android 17 impide que las apps se conecten a la red local sin un permiso especial, así que la app usa `127.0.0.1:8081/8082` y **`adb reverse`** lleva esos puertos al computador. La tarea de Gradle `redirigirPuertosBackend` lo hace sola en cada compilación. Si se instala el APK por otro medio, ejecutar una vez:
+```bash
+adb reverse tcp:8081 tcp:8081
+adb reverse tcp:8082 tcp:8082
+```
+
+### 4. Usuarios de demostración
+| ID | Perfil | Ubicaciones |
+|---|---|---|
+| OP-001 | Operador | T-ST-1, T-ST-2, T-ST-3 |
+| OP-002 | Operador | T-LS-1, T-LS-2, T-LS-3 |
+| EB-001 | Encargado de bodega | B-ST-1 y consulta de T-ST-1 a T-ST-3 |
+| GE-001 | Gerente | Todas |
+| AD-001 | Administrador | — (no opera inventario) |
+| OP-003 | Operador **pendiente de aprobación** | — (para demostrar el flujo del Administrador) |
+
+Los PIN son ficticios y **no se publican aquí**: se escriben solo en la carga inicial del backend (`DatosIniciales.java`), se guardan como hash BCrypt y están en la guía de demostración.
+
+### Otras demostraciones
+- **Escáner (P17):** abrir `docs/anexos/codigos_prueba_EAN13.html` en el navegador y escanear un código desde *Buscar por código › Escanear con cámara* (en el emulador, cámara trasera = *Webcam0*).
+- **Sin conexión:** apagar el microservicio de inventario: las pantallas muestran la copia local con un aviso. O mantener presionado el título "BYTO" en el login (interruptor de demostración).
+- **API externa sin internet:** la tarjeta de feriados muestra el último dato guardado.
 
 ---
 
-## Equipo
+## Pruebas
 
-| Integrante | Rol |
+```bash
+gradlew testDebugUnitTest            # 247 pruebas unitarias de la app (JVM, segundos)
+gradlew jacocoTestReport             # pruebas + reporte de cobertura
+gradlew connectedDebugAndroidTest    # 11 pruebas instrumentadas (con un emulador encendido)
+cd backend/usuarios   && mvnw.cmd test   # 36 pruebas del microservicio de usuarios
+cd backend/inventario && mvnw.cmd test   # 29 pruebas del microservicio de inventario
+```
+- Reporte de cobertura: `app/build/reports/jacoco/jacocoTestReport/html/index.html` — **93,1 % de líneas y 75,9 % de ramas** de la lógica (ViewModels, repositorios y `domain/`; se excluyen las funciones que solo dibujan).
+- Herramientas: JUnit 4, **MockK** (dobles de los repositorios), kotlinx-coroutines-test y **Robolectric** (Room en la JVM). En el backend: JUnit 5, Mockito y MockMvc.
+- Desde Android Studio: clic derecho sobre `app/src/test` › **Run 'Tests in…' with Coverage**.
+
+---
+
+## Firma del APK
+
+| Pieza | Ubicación |
 |---|---|
-| Marcos Godoy | Desarrollo |
-| Caden Nieto | Desarrollo |
+| APK firmado | `release/BYTO-v2.0-release.apk` |
+| Almacén de firma | `keystore/byto-release.jks` (PKCS12, alias `byto`, RSA 4096) |
+| Configuración | `signingConfigs` en `app/build.gradle.kts` y reglas de R8 en `app/src/main/keepRules/rules.keep` |
+| Contraseñas | `keystore.properties` en la raíz — **no se sube** (plantilla: `keystore.properties.ejemplo`) |
 
-**Docente:** Freddy Campos  
-**Sede:** Padre Alonso de Ovalle  
-**Asignatura:** DSY1105 — Desarrollo de Aplicaciones Móviles  
-**Institución:** Duoc UC · Escuela de Informática y Telecomunicaciones
+Para generarlo: copiar `keystore.properties.ejemplo` como `keystore.properties`, completar las contraseñas y ejecutar `gradlew assembleRelease`. Verificar con `apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk`. Paso a paso y problemas resueltos en [`docs/decisiones_ET.md`](docs/decisiones_ET.md#apk-firmado-fase-8).
+
+> El `.jks` se incluye solo porque la pauta lo exige y es exclusivo de este MVP académico. En un proyecto real nunca se publicaría.
+
+---
+
+## Trabajo colaborativo
+
+- **GitHub:** historial con commits técnicos de ambos integrantes; el EFT se desarrolló en la rama `eft` y se integra a `main` mediante pull request. Commits por persona: `git shortlog -sn --all`.
+- **Trello:** tablero con las tareas repartidas por fase — *[agregar el enlace al tablero]*.
+- **Plan de trabajo:** [`docs/plan_ET.md`](docs/plan_ET.md), con las fases y su avance.
+
+---
+
+## Seguridad y privacidad (Leyes 19.628 y 21.719)
+
+- Solo datos ficticios e IDs anonimizados (`OP-001`, `AD-001`…); sin nombres, RUT ni correos.
+- PIN guardados con hash BCrypt; nunca viajan de vuelta a la app ni aparecen en registros, textos ni capturas.
+- Token de sesión aleatorio, solo en memoria; vence a las 12 horas. Los permisos se validan en el backend.
+- HTTP sin cifrar solo hacia el backend local de desarrollo; todo lo demás, solo HTTPS. El token nunca se envía a la API externa.
+- La copia local se borra al iniciar y al cerrar sesión; el respaldo automático de Android está desactivado.
+- Permisos de Android: `CAMERA` (pedido al usarlo), `VIBRATE` e `INTERNET`.

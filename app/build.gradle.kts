@@ -1,8 +1,28 @@
+import java.util.Properties
+
+/** Lee un archivo .properties de la raíz del proyecto (vacío si no existe). */
+fun propiedades(nombre: String): Properties = Properties().apply {
+    val archivo = rootProject.file(nombre)
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}
+
+/** local.properties (no se sube a git): ahí cada integrante puede poner su IP. */
+fun localProperties(): Properties = propiedades("local.properties")
+
+/**
+ * keystore.properties (no se sube a git): contraseñas del almacén de firma del APK.
+ * Las contraseñas nunca se escriben en este archivo, que sí está en el repositorio.
+ */
+val firma = propiedades("keystore.properties")
+val hayFirma = firma.getProperty("storeFile") != null
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     // KSP lee las anotaciones de Room (@Entity, @Dao, @Database) y genera su código al compilar.
     alias(libs.plugins.ksp)
+    // JaCoCo (incluido en Gradle): mide qué líneas del código ejecutan las pruebas unitarias.
+    jacoco
 }
 
 android {
@@ -15,17 +35,53 @@ android {
         applicationId = "com.byto.inventario"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // EFT: segunda versión publicada del MVP (la E2 fue la 1.0).
+        versionCode = 2
+        versionName = "2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Direcciones de los microservicios. Se usa 127.0.0.1 (el propio teléfono) porque
+        // Android 17 bloquea el acceso de las apps a la red local (10.0.2.2, IPs 192.168...) sin
+        // un permiso especial. La tarea "redirigirPuertosBackend" (abajo) usa "adb reverse" para
+        // que 127.0.0.1:8081/8082 del emulador o del teléfono USB lleguen al computador.
+        // Otra dirección: en local.properties, byto.backend.host=<IP> (requiere permitirla en network_security_config).
+        val hostBackend = providers.gradleProperty("byto.backend.host").orNull
+            ?: localProperties().getProperty("byto.backend.host", "127.0.0.1")
+        buildConfigField("String", "URL_USUARIOS", "\"http://$hostBackend:8081/\"")
+        buildConfigField("String", "URL_INVENTARIO", "\"http://$hostBackend:8082/\"")
+        buildConfigField("String", "URL_FERIADOS", "\"https://date.nager.at/\"")
+    }
+
+    // Firma del APK de release (pauta del EFT: APK firmado con .jks).
+    // El .jks está en keystore/; las contraseñas, en keystore.properties (ignorado por git).
+    signingConfigs {
+        if (hayFirma) {
+            create("release") {
+                storeFile = rootProject.file(firma.getProperty("storeFile"))
+                storePassword = firma.getProperty("storePassword")
+                keyAlias = firma.getProperty("keyAlias")
+                keyPassword = firma.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            // Registra qué código recorren las pruebas unitarias, para el reporte de JaCoCo.
+            enableUnitTestCoverage = true
+        }
         release {
+            if (hayFirma) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                // Sin keystore.properties (por ejemplo, un clon nuevo) se genera sin firma y se avisa.
+                logger.warn("keystore.properties no existe: el APK de release quedará SIN FIRMA.")
+            }
+            // R8 reduce y optimiza el APK. Se optimiza toda la app (sin "packageScope"): limitarlo a
+            // androidx/kotlin dejaba clases inaccesibles y el APK se caía al abrir Room.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
@@ -33,8 +89,17 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    testOptions {
+        // En las pruebas de JVM no existe Android: las llamadas como Log.w devuelven un valor
+        // por defecto en vez de fallar (configuración de la guía 2 de pruebas del curso).
+        unitTests.isReturnDefaultValues = true
+        // Robolectric (guía 3): permite usar recursos de Android en las pruebas de la JVM.
+        unitTests.isIncludeAndroidResources = true
+    }
     buildFeatures {
         compose = true
+        // Genera la clase BuildConfig con las direcciones del backend (ver defaultConfig).
+        buildConfig = true
     }
 }
 
@@ -62,8 +127,19 @@ dependencies {
     // ML Kit con el modelo incluido en la app: lee los códigos sin conexión ni Google Play.
     // (El lector detecta todos los formatos; la app solo acepta EAN-13.)
     implementation(libs.mlkit.barcode.scanning)
+    // Retrofit: cliente HTTP que convierte cada endpoint en una función de Kotlin.
+    // El convertidor Gson transforma el JSON en objetos (DTO) y viceversa.
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // MockK: crea dobles de prueba ("mocks") de interfaces como InventarioRepository, para probar
+    // un ViewModel sin base de datos ni red y verificar qué llamadas hizo.
+    testImplementation(libs.mockk)
+    // Robolectric: simula Android en la JVM. Se usa para probar Room (la copia local) sin
+    // emulador, así esas pruebas también cuentan en el reporte de cobertura de JaCoCo.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -71,3 +147,83 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+// ---------- Cobertura de pruebas (JaCoCo) ----------
+// Versión que entiende el Java con que corren las pruebas.
+jacoco {
+    toolVersion = libs.versions.jacoco.get()
+}
+
+// Robolectric carga las clases de la app con su propio cargador; sin esta opción, JaCoCo no
+// registraría lo que ejecutan las pruebas de Room en la JVM (RoomEnJvmTest).
+tasks.withType<Test>().configureEach {
+    extensions.configure(JacocoTaskExtension::class) {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
+    }
+}
+
+/**
+ * ./gradlew jacocoTestReport → corre las pruebas unitarias y genera el reporte en
+ * app/build/reports/jacoco/jacocoTestReport/html/index.html
+ *
+ * Se mide la lógica (ViewModels, repositorios, domain). Se excluye lo que no es lógica propia:
+ * código generado por Android, Room y Compose, y las funciones @Composable que solo dibujan
+ * (esas se prueban en el emulador, no en la JVM).
+ */
+tasks.register<JacocoReport>("jacocoTestReport") {
+    dependsOn("testDebugUnitTest")
+    group = "verification"
+    description = "Reporte de cobertura de las pruebas unitarias (debug)."
+
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+
+    val excluidos = listOf(
+        // Generado por Android y Compose
+        "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*",
+        "**/*ComposableSingletons*.*", "**/*\$\$*.*",
+        // Generado por Room
+        "**/*_Impl*.*",
+        // Interfaz visual: pantallas, componentes, tema y navegación (solo dibujan)
+        "**/ui/theme/**", "**/ui/components/**",
+        "**/ui/screens/**/Pantalla*Kt*.*", "**/ui/navigation/BytoNavegacion*.*",
+        // Arranque de Android y acceso directo al hardware
+        "**/MainActivity*.*", "**/BytoApp*.*", "**/di/**",
+        "**/dispositivo/**", "**/escaner/AnalizadorCodigos*.*"
+    )
+    val clases = layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")
+    classDirectories.setFrom(files(clases).asFileTree.matching { exclude(excluidos) })
+    sourceDirectories.setFrom(files("src/main/java"))
+    executionData.setFrom(
+        layout.buildDirectory.file("outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec")
+    )
+}
+
+// ---------- Conexión con el backend local ----------
+
+/**
+ * Ejecuta "adb reverse tcp:8081 tcp:8081" (y 8082): el emulador o el teléfono conectado por USB
+ * envía lo que llega a su 127.0.0.1:8081 al puerto 8081 del computador, donde corre el backend.
+ *
+ * Corre antes de cada compilación (también con "Run" en Android Studio). Si no hay un
+ * dispositivo conectado, solo avisa y la compilación sigue.
+ */
+val redirigirPuertosBackend = tasks.register("redirigirPuertosBackend") {
+    group = "byto"
+    description = "Redirige los puertos 8081 y 8082 del dispositivo al backend del computador (adb reverse)."
+    val adb = androidComponents.sdkComponents.adb
+    doLast {
+        for (puerto in listOf(8081, 8082)) {
+            val proceso = ProcessBuilder(adb.get().asFile.absolutePath, "reverse", "tcp:$puerto", "tcp:$puerto")
+                .redirectErrorStream(true)
+                .start()
+            val salida = proceso.inputStream.bufferedReader().readText().trim()
+            if (proceso.waitFor() != 0) {
+                logger.warn("adb reverse $puerto no se aplicó (¿hay un dispositivo conectado?): $salida")
+            }
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(redirigirPuertosBackend) }
