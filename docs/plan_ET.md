@@ -107,7 +107,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 
 ### Fase 9 · Documentación y presentación
 - [x] 9.1 README con todo lo exigido (endpoints propios y externos, APK, `.jks`, cómo ejecutar app y backend, commits por persona) — falta el enlace de Trello
-- [ ] 9.2 PowerPoint con la plantilla Hito 3 (sin cifras inventadas)
+- [x] 9.2 PowerPoint con la plantilla Hito 3 (sin cifras inventadas): `docs/presentacion/BYTO_Hito3_DSY1105.pptx`
 - [ ] 9.3 Revisión final: app y backend, pruebas, cobertura, APK
 
 ### Fase 10 · Preparación de la defensa
