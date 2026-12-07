@@ -8,6 +8,8 @@ import com.byto.inventario.data.repository.SesionRepository
 import com.byto.inventario.BuildConfig
 import com.byto.inventario.data.remote.ClientesHttp
 import com.byto.inventario.data.remote.RemoteCuentasRepository
+import com.byto.inventario.data.remote.RemoteFeriadosRepository
+import com.byto.inventario.data.repository.FeriadosRepository
 import com.byto.inventario.data.repository.CuentasRepository
 import com.byto.inventario.data.remote.RemoteInventarioRepository
 import com.byto.inventario.data.remote.TokenSesion
@@ -35,7 +37,7 @@ class AppContainer(context: Context) {
     /** Token de la sesión, solo en memoria. Lo comparten el repositorio remoto y el cliente HTTP. */
     private val tokenSesion = TokenSesion()
 
-    private val clientes = ClientesHttp(tokenSesion, BuildConfig.URL_USUARIOS, BuildConfig.URL_INVENTARIO)
+    private val clientes = ClientesHttp(tokenSesion, BuildConfig.URL_USUARIOS, BuildConfig.URL_INVENTARIO, BuildConfig.URL_FERIADOS)
 
     /** Almacenamiento externo: los microservicios. */
     private val repositorioRemoto = RemoteInventarioRepository(clientes.usuarios, clientes.inventario, tokenSesion)
@@ -54,6 +56,9 @@ class AppContainer(context: Context) {
     val cuentasRepository: CuentasRepository = RemoteCuentasRepository(clientes.usuarios) {
         sesionRepository.cerrarSesion()
     }
+
+    /** API externa de feriados, con respaldo en Room. Separada de los datos propios. */
+    val feriadosRepository: FeriadosRepository = RemoteFeriadosRepository(clientes.feriados, baseDatos.feriadoDao())
 
     /** Lo que deben usar los ViewModels: la interfaz, no la implementación. */
     val inventarioRepository: InventarioRepository = repositorio

@@ -463,4 +463,17 @@
     <string name="cambiar_pin_nuevo">PIN nuevo</string>
     <string name="cambiar_pin_confirmacion">Repite el PIN nuevo</string>
     <string name="cambiar_pin_guardar">Guardar PIN</string>
+
+    <!-- ========== EFT: API externa de feriados ========== -->
+    <string name="feriado_titulo">Próximo feriado</string>
+    <string name="feriado_hoy">Hoy es feriado</string>
+    <string name="feriado_manana">Mañana</string>
+    <plurals name="feriado_en_dias">
+        <item quantity="one">En %1$d día</item>
+        <item quantity="other">En %1$d días</item>
+    </plurals>
+    <string name="feriado_aviso_reponer">Planifica la reposición antes del feriado: sube la demanda y no hay despachos.</string>
+    <string name="feriado_copia">Dato guardado: sin conexión con el calendario de feriados.</string>
+    <string name="feriado_no_disponible">No se pudo consultar el calendario de feriados.</string>
+    <string name="feriado_fuente">Fuente: Nager.Date, API pública de feriados.</string>
 </resources>

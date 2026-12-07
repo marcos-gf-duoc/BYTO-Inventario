@@ -40,6 +40,7 @@ import com.byto.inventario.ui.components.CuadriculaAccesos
 import com.byto.inventario.ui.components.EtiquetaTexto
 import com.byto.inventario.ui.components.IndicadorCarga
 import com.byto.inventario.ui.components.TarjetaResumen
+import com.byto.inventario.ui.components.TarjetaFeriado
 import com.byto.inventario.ui.components.TituloSeccion
 import com.byto.inventario.ui.navigation.Pantalla
 import com.byto.inventario.ui.theme.BYTOTheme
@@ -85,6 +86,9 @@ private fun ContenidoInicioEncargado(estado: EstadoInicioEncargado, alAbrir: (Pa
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
+
+        // EFT: API externa. Ayuda a planificar la reposición antes de un feriado.
+        TarjetaFeriado(estado.feriado, estado.feriadoNoDisponible)
 
         when {
             estado.cargando -> IndicadorCarga()

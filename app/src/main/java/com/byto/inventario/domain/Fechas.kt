@@ -39,6 +39,9 @@ object Fechas {
         return inicioDelDia(hoy) to finDelDia(hoy)
     }
 
+    /** El día de hoy según la hora de Chile (no la del servidor ni UTC). */
+    fun hoyEnChile(ahora: Instant = Instant.now()): LocalDate = ahora.atZone(ZONA_CHILE).toLocalDate()
+
     /** Primer instante (00:00:00) de ese día en Chile, expresado en UTC. */
     fun inicioDelDia(dia: LocalDate): Instant = dia.atStartOfDay(ZONA_CHILE).toInstant()
 

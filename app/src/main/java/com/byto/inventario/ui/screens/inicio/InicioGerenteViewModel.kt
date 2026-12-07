@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.byto.inventario.data.model.FiltroMovimientos
 import com.byto.inventario.data.model.ResumenUbicacion
+import com.byto.inventario.data.model.ProximoFeriado
+import com.byto.inventario.data.repository.FeriadosRepository
 import com.byto.inventario.data.repository.InventarioRepository
 import com.byto.inventario.data.repository.ReglaNegocioException
 import com.byto.inventario.data.repository.SesionRepository
@@ -30,12 +32,16 @@ data class EstadoInicioGerente(
     val resumenes: List<ResumenUbicacion> = emptyList(),
     val error: Boolean = false,
     val irASinConexion: Boolean = false,
-    val sinSesion: Boolean = false
+    val sinSesion: Boolean = false,
+    // EFT: API externa de feriados (independiente de los datos del backend).
+    val feriado: ProximoFeriado? = null,
+    val feriadoNoDisponible: Boolean = false
 )
 
 class InicioGerenteViewModel(
     private val repositorio: InventarioRepository,
-    private val sesionRepository: SesionRepository
+    private val sesionRepository: SesionRepository,
+    private val feriados: FeriadosRepository
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoInicioGerente())
@@ -54,6 +60,7 @@ class InicioGerenteViewModel(
             _estado.update { it.copy(cargando = false, sinSesion = true) }
             return
         }
+        cargarFeriado()
         viewModelScope.launch {
             _estado.update { it.copy(cargando = it.error, gerenteId = usuario.id, error = false) }
             try {
@@ -83,6 +90,17 @@ class InicioGerenteViewModel(
             } catch (e: ReglaNegocioException) {
                 _estado.update { it.copy(cargando = false, error = true) }
             }
+        }
+    }
+
+    /**
+     * Próximo feriado (API externa). Va en su propia corrutina: si la API falla, el resto
+     * del inicio (que viene del backend) no se ve afectado. El repositorio nunca lanza errores.
+     */
+    private fun cargarFeriado() {
+        viewModelScope.launch {
+            val proximo = feriados.proximoFeriado(Fechas.hoyEnChile())
+            _estado.update { it.copy(feriado = proximo, feriadoNoDisponible = proximo == null) }
         }
     }
 

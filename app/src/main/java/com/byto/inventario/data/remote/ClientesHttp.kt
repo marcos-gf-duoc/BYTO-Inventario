@@ -16,7 +16,8 @@ import java.util.concurrent.TimeUnit
 class ClientesHttp(
     private val token: TokenSesion,
     urlUsuarios: String,
-    urlInventario: String
+    urlInventario: String,
+    urlFeriados: String
 ) {
 
     /** Agrega la cabecera de sesión si hay un token. */
@@ -40,12 +41,19 @@ class ClientesHttp(
         .readTimeout(10, TimeUnit.SECONDS)
         .build()
 
-    private fun retrofit(url: String): Retrofit = Retrofit.Builder()
+    /** Cliente para la API externa: sin el interceptor del token (nunca se envía a un tercero). */
+    private val httpExterno = OkHttpClient.Builder()
+        .connectTimeout(4, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .build()
+
+    private fun retrofit(url: String, cliente: OkHttpClient = http): Retrofit = Retrofit.Builder()
         .baseUrl(url)
-        .client(http)
+        .client(cliente)
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
     val usuarios: ApiUsuarios = retrofit(urlUsuarios).create(ApiUsuarios::class.java)
     val inventario: ApiInventario = retrofit(urlInventario).create(ApiInventario::class.java)
+    val feriados: ApiFeriados = retrofit(urlFeriados, httpExterno).create(ApiFeriados::class.java)
 }

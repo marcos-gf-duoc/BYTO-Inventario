@@ -110,4 +110,9 @@ Se agregan al conjunto de E2 (los PIN ficticios se escriben solo en la carga ini
 ## API externa: feriados de Chile
 - Servicio: Nager.Date, `GET https://date.nager.at/api/v3/PublicHolidays/{año}/CL`. Pública, sin clave.
 - Uso: tarjeta "Próximo feriado" en el inicio del Encargado y del Gerente, con los días que faltan y el aviso "Planifica la reposición antes del feriado".
-- Tiene su propio servicio Retrofit y su propio repositorio. Si falla, se muestra el último dato guardado o un aviso, sin afectar el resto de la pantalla.
+- Tiene su propio servicio Retrofit y su propio cliente HTTP (sin el token de BYTO, solo HTTPS) y su propio repositorio (`RemoteFeriadosRepository`). Se carga en una corrutina aparte: si falla, el resto del inicio no se ve afectado.
+- Solo se consideran los feriados nacionales (`global = true`); los regionales de otras zonas se descartan.
+- Si ya no quedan feriados en el año (fines de diciembre), se piden los del año siguiente.
+- Respaldo: la respuesta se guarda en la tabla `feriados` de Room (versión 2 de la base). Sin conexión se muestra el último dato guardado con el aviso "Dato guardado". Si no hay ninguno, un aviso discreto. Los feriados no son datos de un usuario: no se borran al cerrar sesión.
+- Con 7 días o menos, la tarjeta se destaca (color y texto) con "Planifica la reposición antes del feriado". La lógica (próximo feriado, días que faltan, si está cerca) es pura, en `domain/Feriados`.
+- La tarjeta indica la fuente de los datos ("Fuente: Nager.Date").

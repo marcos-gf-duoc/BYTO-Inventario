@@ -61,11 +61,11 @@ object FabricaViewModels {
         }
         initializer {
             val c = contenedor()
-            InicioEncargadoViewModel(c.inventarioRepository, c.sesionRepository)
+            InicioEncargadoViewModel(c.inventarioRepository, c.sesionRepository, c.feriadosRepository)
         }
         initializer {
             val c = contenedor()
-            InicioGerenteViewModel(c.inventarioRepository, c.sesionRepository)
+            InicioGerenteViewModel(c.inventarioRepository, c.sesionRepository, c.feriadosRepository)
         }
         initializer {
             val c = contenedor()

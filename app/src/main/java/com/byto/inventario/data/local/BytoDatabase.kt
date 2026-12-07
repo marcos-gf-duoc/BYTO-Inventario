@@ -20,9 +20,11 @@ import androidx.room.TypeConverters
         ProductoEntity::class,
         ExistenciaEntity::class,
         MovimientoEntity::class,
-        AlertaEntity::class
+        AlertaEntity::class,
+        FeriadoEntity::class
     ],
-    version = 1,
+    // v2 (EFT): tabla de feriados.
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Conversores::class)
@@ -33,6 +35,7 @@ abstract class BytoDatabase : RoomDatabase() {
     abstract fun existenciaDao(): ExistenciaDao
     abstract fun movimientoDao(): MovimientoDao
     abstract fun alertaDao(): AlertaDao
+    abstract fun feriadoDao(): FeriadoDao
 
     companion object {
         /**
@@ -41,6 +44,9 @@ abstract class BytoDatabase : RoomDatabase() {
          */
         fun crear(context: Context): BytoDatabase =
             Room.databaseBuilder(context.applicationContext, BytoDatabase::class.java, "byto.db")
+                // Desde el EFT, Room es solo una copia de lo que entrega el backend: si cambia la
+                // estructura, se borra y se vuelve a llenar sola (no se pierde nada importante).
+                .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }
 }

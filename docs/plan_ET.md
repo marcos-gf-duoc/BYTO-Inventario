@@ -26,7 +26,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 4 roles con privilegios diferenciados
 - [x] Login · [x] registro · [x] recuperación de contraseña (PIN) · [x] modificación de perfil
 - [ ] Backend propio con CRUD y endpoints · [ ] almacenamiento local y externo justificados
-- [ ] API externa pública vía Retrofit
+- [x] API externa pública vía Retrofit (feriados)
 - [x] 2 o más recursos nativos · [x] formularios validados · [x] animaciones · [x] estado desacoplado
 - [ ] Pruebas ≥ 80 % · [ ] APK firmado · [ ] README completo · [ ] personalización visual revisada
 
@@ -91,8 +91,8 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 5.3 Pantalla Mi perfil P23 (descripción y cambio de PIN)
 
 ### Fase 6 · API externa (feriados)
-- [ ] 6.1 Servicio Retrofit propio, repositorio y modelo separados
-- [ ] 6.2 Integración visual, con aviso si falla y último dato guardado
+- [x] 6.1 Servicio Retrofit propio (cliente sin token), repositorio, modelo y lógica pura `domain/Feriados`
+- [x] 6.2 Tarjeta "Próximo feriado" en P04 y P05, con respaldo en Room y aviso "Dato guardado"
 
 ### Fase 7 · Pruebas al 80 %
 - [ ] 7.1 Pruebas MockK de todos los ViewModels

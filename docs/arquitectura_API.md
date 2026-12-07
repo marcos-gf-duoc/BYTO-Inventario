@@ -94,6 +94,7 @@ Cómo llega la app al backend: **Android 17 bloquea que las apps se conecten a l
 - `LocalInventarioRepository` (`data/local/`, Room): **copia local** de lo último que llegó del backend. Empieza vacía (sin `DatosSinteticos`) y se borra al iniciar y al cerrar sesión.
 - `InventarioConCopiaLocal` (`data/repository/`): el que reciben los ViewModels. Lecturas: backend primero y copia en Room; sin conexión, la copia con el aviso "Sin conexión: mostrando los datos guardados". Escrituras: solo con conexión. También es el interruptor oculto de la demo (`SimuladorConexion`).
 - `RemoteCuentasRepository` (`data/remote/`): cuentas de usuario del Administrador (`CuentasRepository`), sin copia local. Comparte con el repositorio de inventario la traducción de errores (`TraductorErrores`).
+- `RemoteFeriadosRepository` (`data/remote/`): API externa de feriados (`FeriadosRepository`), con cliente HTTP propio sin token y respaldo en la tabla `feriados` de Room.
 - `TokenSesion`: el token, solo en memoria. Un interceptor de OkHttp lo agrega como `Authorization: Bearer …` a las peticiones de los microservicios propios (nunca a la API externa).
 
 ## Endpoints
