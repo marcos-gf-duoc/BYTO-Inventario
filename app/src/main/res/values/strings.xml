@@ -373,8 +373,6 @@
     <string name="cuenta_tiene_pin_temporal">Tiene un PIN temporal</string>
     <string name="cuentas_vacio">No hay cuentas en este filtro.</string>
 
-    <string name="cuenta_datos">Datos de la cuenta</string>
-    <string name="cuenta_perfil_estado">%1$s · %2$s</string>
     <string name="cuenta_tiendas_titulo">Tiendas donde trabaja</string>
     <string name="cuenta_bodega_titulo">Bodega a cargo</string>
     <string name="cuenta_consulta_titulo">Tiendas que consulta</string>
