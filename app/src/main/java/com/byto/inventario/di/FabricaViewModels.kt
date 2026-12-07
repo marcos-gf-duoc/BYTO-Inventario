@@ -35,7 +35,10 @@ import com.byto.inventario.ui.screens.ubicaciones.AdministrarUbicacionesViewMode
 object FabricaViewModels {
 
     val Factory = viewModelFactory {
-        initializer { SesionViewModel(contenedor().sesionRepository) }
+        initializer {
+            val c = contenedor()
+            SesionViewModel(c.sesionRepository, c.inventarioRepository, c.origenDatos)
+        }
         initializer {
             val c = contenedor()
             LoginViewModel(c.inventarioRepository, c.sesionRepository, c.simuladorConexion)

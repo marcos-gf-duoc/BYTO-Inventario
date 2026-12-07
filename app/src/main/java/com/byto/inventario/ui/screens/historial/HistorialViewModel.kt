@@ -98,7 +98,7 @@ class HistorialViewModel(
                 val operadores = if (esOperador) {
                     emptyList()
                 } else {
-                    repositorio.obtenerUsuariosDemo().filter { it.perfil == Perfil.OPERADOR }.map { it.id }
+                    repositorio.obtenerOperadores()
                 }
                 // Endpoint 4 de cualquier ubicación trae el catálogo completo (con sus nombres).
                 nombres = ubicaciones.firstOrNull()

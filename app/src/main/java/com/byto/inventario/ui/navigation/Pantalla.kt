@@ -105,6 +105,8 @@ enum class Pantalla(
             Perfil.OPERADOR -> INICIO_OPERADOR
             Perfil.ENCARGADO_BODEGA -> INICIO_ENCARGADO
             Perfil.GERENTE -> INICIO_GERENTE
+            // Provisorio hasta la fase 4 (inicio propio del Administrador): administra ubicaciones.
+            Perfil.ADMINISTRADOR -> ADMINISTRAR_UBICACIONES
             // Sin sesión no hay inicio posible: se vuelve al login.
             null -> LOGIN
         }

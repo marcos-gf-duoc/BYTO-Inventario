@@ -3,6 +3,7 @@ package com.byto.inventario.data.local
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Upsert
 import com.byto.inventario.data.model.TipoMovimiento
 import java.time.Instant
 
@@ -48,4 +49,12 @@ interface MovimientoDao {
 
     @Insert
     suspend fun insertarTodos(movimientos: List<MovimientoEntity>)
+
+    // ---------- Copia local de lo que entrega el backend (EFT) ----------
+
+    @Upsert
+    suspend fun guardarCopia(movimientos: List<MovimientoEntity>)
+
+    @Query("DELETE FROM movimientos")
+    suspend fun vaciar()
 }

@@ -43,6 +43,9 @@
     <string name="perfil_operador">Operador</string>
     <string name="perfil_encargado_bodega">Encargado de bodega</string>
     <string name="perfil_gerente">Gerencial</string>
+    <string name="perfil_administrador">Administrador</string>
+    <!-- EFT: datos servidos desde la copia local (Room) porque el backend no responde. -->
+    <string name="aviso_copia_local">Sin conexión: mostrando los datos guardados en el teléfono.</string>
     <string name="tipo_tienda">Tienda</string>
     <string name="tipo_bodega">Bodega</string>
     <string name="tipo_administrativa">Administrativa</string>

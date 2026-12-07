@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Seguridad de red (Caso §5.1): por defecto Android solo permite HTTPS (cifrado).
+    Excepción: el backend de desarrollo corre en el computador sin HTTPS, así que se permite
+    HTTP solo hacia esas direcciones locales. La app usa 127.0.0.1 junto con "adb reverse"
+    (ver app/build.gradle.kts); 10.0.2.2 queda por si se configura el emulador de otra forma. Cualquier otra dirección (por ejemplo, la API de
+    feriados) sigue exigiendo HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- El propio dispositivo: "adb reverse" lleva sus puertos 8081/8082 al computador. -->
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+        <!-- El computador visto desde el emulador (solo si se configura byto.backend.host=10.0.2.2). -->
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

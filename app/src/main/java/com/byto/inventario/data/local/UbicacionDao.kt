@@ -3,6 +3,7 @@ package com.byto.inventario.data.local
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Upsert
 import androidx.room.Update
 
 /**
@@ -32,4 +33,13 @@ interface UbicacionDao {
     /** @Update busca la fila por su clave primaria (id) y reemplaza sus columnas. */
     @Update
     suspend fun actualizar(ubicacion: UbicacionEntity)
+
+    // ---------- Copia local de lo que entrega el backend (EFT) ----------
+
+    /** @Upsert: inserta la fila o, si ya existe esa clave, la reemplaza. */
+    @Upsert
+    suspend fun guardarCopia(ubicaciones: List<UbicacionEntity>)
+
+    @Query("DELETE FROM ubicaciones")
+    suspend fun vaciar()
 }

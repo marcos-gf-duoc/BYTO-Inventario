@@ -71,10 +71,10 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 1.5 Actualizar `docs/arquitectura_API.md` con los endpoints definitivos
 
 ### Fase 2 · Conexión de la app con el backend
-- [ ] 2.1 Retrofit, permiso `INTERNET` y `network_security_config` (solo `10.0.2.2` sin HTTPS)
-- [ ] 2.2 `RemoteInventarioRepository` (DTO, mapeos, errores convertidos a excepciones propias) con pruebas MockK
-- [ ] 2.3 `AppContainer` usa el repositorio remoto; Room queda como caché local justificada
-- [ ] 2.4 Pantalla "Sin conexión" (P16) con fallos de red reales; se retira el interruptor simulado o queda solo como demostración
+- [x] 2.1 Retrofit, permiso `INTERNET` y `network_security_config` (HTTP solo hacia el backend local); `127.0.0.1` + `adb reverse` por la restricción de red local de Android 17
+- [x] 2.2 `RemoteInventarioRepository` (DTO, mapeos, errores convertidos a excepciones propias) con pruebas MockK
+- [x] 2.3 `AppContainer` usa `InventarioConCopiaLocal` (backend + copia en Room) con aviso visual y pruebas MockK
+- [x] 2.4 Pantalla "Sin conexión" (P16) con fallos de red reales; el interruptor oculto queda para la demostración
 
 ### Fase 3 · POO
 - [ ] 3.1 Jerarquía de excepciones propias (`sealed class`) usada en repositorios y ViewModels

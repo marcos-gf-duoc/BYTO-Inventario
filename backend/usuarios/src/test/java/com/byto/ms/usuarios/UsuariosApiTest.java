@@ -103,4 +103,11 @@ class UsuariosApiTest {
 
         token("OP-003", "123461");
     }
+
+    @Test
+    void unaRutaInexistenteDa404() throws Exception {
+        mvc.perform(get("/api/v1/no-existe"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("RUTA_INEXISTENTE"));
+    }
 }

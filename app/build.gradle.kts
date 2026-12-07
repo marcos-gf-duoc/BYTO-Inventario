@@ -1,3 +1,11 @@
+import java.util.Properties
+
+/** Lee local.properties (no se sube a git): ahí cada integrante puede poner su IP. */
+fun localProperties(): Properties = Properties().apply {
+    val archivo = rootProject.file("local.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -21,6 +29,17 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Direcciones de los microservicios. Se usa 127.0.0.1 (el propio teléfono) porque
+        // Android 17 bloquea el acceso de las apps a la red local (10.0.2.2, IPs 192.168...) sin
+        // un permiso especial. La tarea "redirigirPuertosBackend" (abajo) usa "adb reverse" para
+        // que 127.0.0.1:8081/8082 del emulador o del teléfono USB lleguen al computador.
+        // Otra dirección: en local.properties, byto.backend.host=<IP> (requiere permitirla en network_security_config).
+        val hostBackend = providers.gradleProperty("byto.backend.host").orNull
+            ?: localProperties().getProperty("byto.backend.host", "127.0.0.1")
+        buildConfigField("String", "URL_USUARIOS", "\"http://$hostBackend:8081/\"")
+        buildConfigField("String", "URL_INVENTARIO", "\"http://$hostBackend:8082/\"")
+        buildConfigField("String", "URL_FERIADOS", "\"https://date.nager.at/\"")
     }
 
     buildTypes {
@@ -39,8 +58,15 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    testOptions {
+        // En las pruebas de JVM no existe Android: las llamadas como Log.w devuelven un valor
+        // por defecto en vez de fallar (configuración de la guía 2 de pruebas del curso).
+        unitTests.isReturnDefaultValues = true
+    }
     buildFeatures {
         compose = true
+        // Genera la clase BuildConfig con las direcciones del backend (ver defaultConfig).
+        buildConfig = true
     }
 }
 
@@ -68,6 +94,10 @@ dependencies {
     // ML Kit con el modelo incluido en la app: lee los códigos sin conexión ni Google Play.
     // (El lector detecta todos los formatos; la app solo acepta EAN-13.)
     implementation(libs.mlkit.barcode.scanning)
+    // Retrofit: cliente HTTP que convierte cada endpoint en una función de Kotlin.
+    // El convertidor Gson transforma el JSON en objetos (DTO) y viceversa.
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     // MockK: crea dobles de prueba ("mocks") de interfaces como InventarioRepository, para probar
@@ -124,3 +154,30 @@ tasks.register<JacocoReport>("jacocoTestReport") {
         layout.buildDirectory.file("outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec")
     )
 }
+
+// ---------- Conexión con el backend local ----------
+
+/**
+ * Ejecuta "adb reverse tcp:8081 tcp:8081" (y 8082): el emulador o el teléfono conectado por USB
+ * envía lo que llega a su 127.0.0.1:8081 al puerto 8081 del computador, donde corre el backend.
+ *
+ * Corre antes de cada compilación (también con "Run" en Android Studio). Si no hay un
+ * dispositivo conectado, solo avisa y la compilación sigue.
+ */
+val redirigirPuertosBackend = tasks.register("redirigirPuertosBackend") {
+    group = "byto"
+    description = "Redirige los puertos 8081 y 8082 del dispositivo al backend del computador (adb reverse)."
+    val adb = androidComponents.sdkComponents.adb
+    doLast {
+        for (puerto in listOf(8081, 8082)) {
+            val proceso = ProcessBuilder(adb.get().asFile.absolutePath, "reverse", "tcp:$puerto", "tcp:$puerto")
+                .redirectErrorStream(true)
+                .start()
+            val salida = proceso.inputStream.bufferedReader().readText().trim()
+            if (proceso.waitFor() != 0) {
+                logger.warn("adb reverse $puerto no se aplicó (¿hay un dispositivo conectado?): $salida")
+            }
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(redirigirPuertosBackend) }

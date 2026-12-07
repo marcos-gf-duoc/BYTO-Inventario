@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -30,6 +31,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.byto.inventario.R
 import com.byto.inventario.di.FabricaViewModels
+import com.byto.inventario.ui.components.AvisoCopiaLocal
 import com.byto.inventario.ui.components.BarraInferior
 import com.byto.inventario.ui.components.BarraSuperior
 import com.byto.inventario.ui.components.SeccionInferior
@@ -63,6 +65,7 @@ fun BytoNavegacion(
 ) {
     val usuario by sesionViewModel.usuarioActivo.collectAsState()
     val ubicacion by sesionViewModel.ubicacionActiva.collectAsState()
+    val usandoCopiaLocal by sesionViewModel.usandoCopiaLocal.collectAsState()
 
     // Pantalla visible: se recalcula cada vez que se navega.
     val entradaActual by navController.currentBackStackEntryAsState()
@@ -145,10 +148,13 @@ fun BytoNavegacion(
             }
         }
     ) { innerPadding ->
+      // Column: el aviso de copia local queda bajo la barra superior y empuja el contenido.
+      Column(Modifier.padding(innerPadding)) {
+        AvisoCopiaLocal(visible = usandoCopiaLocal && pantallaConBarras != null)
         NavHost(
             navController = navController,
             startDestination = Pantalla.SPLASH.ruta,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.weight(1f),
             // Transiciones entre pantallas: al avanzar, la nueva entra desde la derecha;
             // al volver ("pop"), la anterior regresa desde la izquierda. Así se entiende
             // hacia dónde se movió la persona. Son cortas para no hacer esperar.
@@ -320,6 +326,7 @@ fun BytoNavegacion(
                 PantallaSinConexion(alReintentar = { navController.popBackStack() })
             }
         }
+      }
     }
 }
 

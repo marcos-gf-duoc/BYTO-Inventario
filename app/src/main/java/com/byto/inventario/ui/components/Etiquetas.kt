@@ -15,6 +15,7 @@ fun Perfil.textoRes(): Int = when (this) {
     Perfil.OPERADOR -> R.string.perfil_operador
     Perfil.ENCARGADO_BODEGA -> R.string.perfil_encargado_bodega
     Perfil.GERENTE -> R.string.perfil_gerente
+    Perfil.ADMINISTRADOR -> R.string.perfil_administrador
 }
 
 @StringRes

@@ -10,3 +10,6 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+# EFT: Gson llena los DTO de Retrofit por reflexión (lee los nombres de los campos).
+# Si R8 los renombrara o eliminara en el APK de release, el JSON no se podría leer.
+-keep class com.byto.inventario.data.remote.** { *; }

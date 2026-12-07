@@ -66,7 +66,8 @@ Se agregan al conjunto de E2 (los PIN ficticios se escriben solo en la carga ini
 - Login (`POST /api/v1/sesion` en `usuarios`): devuelve el usuario (sin PIN) y un **token de sesión** aleatorio. La app lo envía en cada petición (`Authorization: Bearer …`) y lo guarda solo en memoria; al cerrar la app hay que volver a ingresar (igual que en E2).
 - El microservicio `inventario` no guarda usuarios: valida el token preguntándole a `usuarios` (comunicación entre microservicios) y obtiene así el ID, el perfil y las ubicaciones de quien llama. El operador de un movimiento sale de la sesión, no del cuerpo de la petición.
 - PIN guardados con hash **BCrypt**; nunca se devuelven ni se escriben en registros.
-- HTTP sin cifrar solo entre el emulador y el computador de desarrollo (`10.0.2.2`); la API externa, por HTTPS.
+- HTTP sin cifrar solo hacia el backend local de desarrollo (`127.0.0.1`, `localhost` y `10.0.2.2`, en `network_security_config.xml`); todo lo demás, incluida la API externa, solo HTTPS.
+- **Android 17 y la red local:** con `targetSdk 37`, Android bloquea que una app se conecte a direcciones de la red local (`10.0.2.2`, `192.168.x.x`) sin el permiso de acceso a la red local (la conexión simplemente se agota). En vez de pedir ese permiso, la app usa `127.0.0.1` y `adb reverse` lleva los puertos 8081 y 8082 del dispositivo al computador (tarea de Gradle `redirigirPuertosBackend`, que corre en cada compilación). Funciona igual en el emulador y en un teléfono por USB, sin configurar IPs.
 
 ## Almacenamiento local y externo
 | Dónde | Qué guarda | Por qué |
@@ -74,7 +75,9 @@ Se agregan al conjunto de E2 (los PIN ficticios se escriben solo en la carga ini
 | **Backend (H2 de cada microservicio)** | Usuarios, PIN (hash), sesiones; ubicaciones, productos, existencias, movimientos y alertas | Es la **fuente de verdad compartida**: todos los teléfonos y perfiles ven los mismos datos y las reglas se aplican en un solo lugar |
 | **Room (teléfono)** | Copia de lo último que se descargó (ubicaciones, productos, existencias, alertas, movimientos) y la última respuesta de feriados | **Consulta sin conexión**: si el backend no responde, la app muestra los datos guardados con un aviso de "datos sin actualizar". Registrar o modificar exige conexión |
 
-- La sesión sigue en memoria, no en Room.
+- La sesión (usuario, ubicación y token) sigue en memoria, no en Room.
+- La copia local **se borra al iniciar y al cerrar sesión**: son los datos que vio un usuario y no deben quedar a la vista del siguiente.
+- El interruptor oculto de la demo (mantener presionado el título en P01 o P16) sigue disponible: fuerza el modo sin conexión sin apagar el backend.
 - Los feriados se guardan aparte del inventario: no se mezclan con los datos del backend.
 
 ## API externa: feriados de Chile

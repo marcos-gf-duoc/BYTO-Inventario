@@ -106,7 +106,7 @@ backend/                              (microservicios Spring Boot: entidades, re
   - Sin claves, tokens ni contraseñas reales en el código. Las contraseñas del almacén de firma (`.jks`) y cualquier secreto van en archivos ignorados por git (por ejemplo `keystore.properties`) o en variables de entorno, nunca en `build.gradle.kts`.
   - El `.jks` se sube al repositorio solo porque la pauta lo exige, y es exclusivo de este MVP académico; el README lo explica.
   - Si la API externa necesitara una clave, no se sube: va en `local.properties` (ignorado). Se prefieren APIs públicas sin clave.
-- **Red:** permiso `INTERNET`. HTTP sin cifrar solo hacia el backend local de desarrollo (`10.0.2.2` en el emulador), mediante `network_security_config`; todo lo demás, solo HTTPS.
+- **Red:** permiso `INTERNET`. HTTP sin cifrar solo hacia el backend local de desarrollo (`127.0.0.1`, `localhost`, `10.0.2.2`), mediante `network_security_config`; todo lo demás, solo HTTPS. Android 17 bloquea la red local sin permiso especial: la app usa `127.0.0.1` + `adb reverse` (tarea de Gradle `redirigirPuertosBackend`).
 - Permisos de Android permitidos: `CAMERA` (pedido al usarlo, con manejo del rechazo), `VIBRATE` e `INTERNET`. No pidas otros (ni ubicación ni almacenamiento: el CSV se guarda con el selector del sistema).
 - No subas al repositorio el material de referencia de `docs/` que está en `.gitignore`.
 - El respaldo automático de Android está desactivado (`allowBackup="false"` y reglas en `res/xml/` que excluyen todo). No lo vuelvas a activar.

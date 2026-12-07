@@ -85,7 +85,13 @@ Dos microservicios Spring Boot 4.2 (Java 21), cada uno con su propia base H2 en 
 
 Capas de cada uno: `controlador` (rutas HTTP) → `servicio` (reglas y permisos) → `repositorio` (Spring Data JPA) → `modelo` (entidades = tablas). Los errores son una jerarquía (`ErrorNegocio` y sus subclases), que `ManejadorErrores` convierte en el JSON de error.
 
-Desde el emulador, el computador se alcanza en `10.0.2.2`: `http://10.0.2.2:8081` y `http://10.0.2.2:8082`.
+Cómo llega la app al backend: **Android 17 bloquea que las apps se conecten a la red local** (`10.0.2.2`, `192.168.x.x`) sin un permiso especial. Por eso la app usa `http://127.0.0.1:8081` y `:8082` (el propio dispositivo) y `adb reverse` lleva esos puertos al computador. La tarea de Gradle `redirigirPuertosBackend` ejecuta `adb reverse` antes de cada compilación (también con "Run" de Android Studio); funciona igual en el emulador y en un teléfono conectado por USB. Las direcciones quedan en `BuildConfig` (`URL_USUARIOS`, `URL_INVENTARIO`) y se pueden cambiar con `byto.backend.host` en `local.properties`.
+
+### Capas de datos en la app (EFT)
+- `RemoteInventarioRepository` (`data/remote/`): Retrofit + Gson. Convierte los DTO en modelos y los errores en excepciones: sin red o 503 → `SinConexionException`; respuesta de error → `ReglaNegocioException` con el `codigo` del backend.
+- `LocalInventarioRepository` (`data/local/`, Room): **copia local** de lo último que llegó del backend. Empieza vacía (sin `DatosSinteticos`) y se borra al iniciar y al cerrar sesión.
+- `InventarioConCopiaLocal` (`data/repository/`): el que reciben los ViewModels. Lecturas: backend primero y copia en Room; sin conexión, la copia con el aviso "Sin conexión: mostrando los datos guardados". Escrituras: solo con conexión. También es el interruptor oculto de la demo (`SimuladorConexion`).
+- `TokenSesion`: el token, solo en memoria. Un interceptor de OkHttp lo agrega como `Authorization: Bearer …` a las peticiones de los microservicios propios (nunca a la API externa).
 
 ## Endpoints
 

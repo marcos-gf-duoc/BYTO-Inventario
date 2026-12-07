@@ -5,10 +5,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Convierte las excepciones en respuestas JSON con el formato del contrato.
@@ -43,6 +45,20 @@ public class ManejadorErrores {
     public ResponseEntity<RespuestaError> sinToken(MissingRequestHeaderException e) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(new RespuestaError("SIN_SESION", "Falta la cabecera Authorization."));
+    }
+
+    /** Ruta que no existe (por ejemplo, un error de tipeo en la URL): 404 y no 500. */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<RespuestaError> rutaInexistente(NoResourceFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new RespuestaError("RUTA_INEXISTENTE", "No existe esa ruta en la API."));
+    }
+
+    /** La ruta existe, pero no con ese método (por ejemplo, DELETE donde solo hay GET). */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<RespuestaError> metodoNoPermitido(HttpRequestMethodNotSupportedException e) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(new RespuestaError("METODO_NO_PERMITIDO", "La ruta no acepta el método " + e.getMethod() + "."));
     }
 
     /**
