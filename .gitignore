@@ -27,3 +27,6 @@ docs/docs - ET Aplicaciones Moviles/
 
 # Contraseñas del almacén de firma del APK: nunca se suben (el .jks sí, porque la pauta lo exige).
 keystore.properties
+
+# Guía de defensa: contiene los PIN de demostración, es solo para el equipo.
+docs/guia_defensa/

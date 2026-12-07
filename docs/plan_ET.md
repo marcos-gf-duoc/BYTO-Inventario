@@ -111,6 +111,6 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 9.3 Revisión final (2026-12-07): 247 + 65 pruebas unitarias y 11 instrumentadas sin fallas, cobertura 93,1 %, lint sin errores, APK firmado del repositorio probado con los 4 roles
 
 ### Fase 10 · Preparación de la defensa
-- [ ] 10.1 Guía de defensa siguiendo el guion de la pauta
-- [ ] 10.2 Ejercicios de práctica: agregar campo y validación, nueva `Card`/`LazyColumn`, cambio que llega al backend y a la base de datos, ejecutar y explicar una prueba
-- [ ] 10.3 Reparto de temas entre los integrantes (evidencia en GitHub y Trello)
+- [x] 10.1 Guía de defensa siguiendo el guion de la pauta: `docs/guia_defensa/GUIA_DEFENSA.md` (local, ignorada por git porque contiene los PIN de demostración)
+- [x] 10.2 Ejercicios de práctica (sección 7 de la guía); las recetas 7.1, 7.2 y 7.3 se verificaron compilando
+- [x] 10.3 Reparto de temas entre los integrantes (sección 8 de la guía)
