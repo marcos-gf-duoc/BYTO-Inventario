@@ -98,7 +98,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 7.1 Pruebas MockK de todos los ViewModels (encontró y corrigió un error real: `async` sin `coroutineScope` cerraba la app ante una falla)
 - [x] 7.2 Pruebas de repositorios (remoto y compuesto con MockK; Room en la JVM con Robolectric)
 - [ ] 7.3 (Opcional) Una prueba de componente Compose con Robolectric (guía 3) — Robolectric ya está configurado
-- [~] 7.4 Reporte JaCoCo: **93,1 % de líneas, 75,9 % de ramas, 247 pruebas** (2026-12-07); falta la captura para el README (fase 9)
+- [x] 7.4 Reporte JaCoCo: **93,1 % de líneas, 75,9 % de ramas, 247 pruebas** (2026-12-07), documentado en el README
 
 ### Fase 8 · APK firmado
 - [x] 8.1 Crear `.jks`, `keystore.properties` ignorado y `signingConfig` en `build.gradle.kts`
@@ -106,7 +106,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 8.3 APK en `release/BYTO-v2.0-release.apk` y `.jks` en `keystore/` (falta citarlos en el README, fase 9)
 
 ### Fase 9 · Documentación y presentación
-- [ ] 9.1 README con todo lo exigido (endpoints propios y externos, APK, `.jks`, cómo ejecutar app y backend, commits por persona)
+- [x] 9.1 README con todo lo exigido (endpoints propios y externos, APK, `.jks`, cómo ejecutar app y backend, commits por persona) — falta el enlace de Trello
 - [ ] 9.2 PowerPoint con la plantilla Hito 3 (sin cifras inventadas)
 - [ ] 9.3 Revisión final: app y backend, pruebas, cobertura, APK
 
