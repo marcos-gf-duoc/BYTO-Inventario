@@ -5,7 +5,8 @@ Instrucciones para Claude Code en este repositorio. Léelas completas antes de c
 ## Qué es este proyecto
 - App Android **BYTO**: inventario multitienda (MVP académico, asignatura DSY1105, Duoc UC). Proyecto **grupal** de dos estudiantes que están aprendiendo.
 - Simulación pedagógica: **todos los datos son ficticios**.
-- Entrega actual: **Entrega 2 = Evaluación Parcial 2** de DSY1105 (encargo en parejas). La rúbrica y cómo se cumple están en `docs/decisiones_E1.md`, sección "Requisitos de la rúbrica".
+- Entrega actual: **Evaluación Final Transversal (EFT)** de DSY1105: encargo (20 %) y defensa individual (80 %). Exige backend propio con CRUD desde la app, una API externa consumida con Retrofit, 4 roles, login, registro, recuperación de contraseña, modificación de perfil, pruebas unitarias (80 %) y APK firmado.
+- La rúbrica de la E2 y cómo se cumplió están en `docs/decisiones_E1.md`, sección "Requisitos de la rúbrica".
 - Las decisiones de negocio están en `docs/decisiones_E1.md` (el nombre del archivo se conserva, pero su contenido es de la E2) y la arquitectura y el contrato de la API en `docs/arquitectura_API.md`. **Esos documentos mandan**: no inventes requisitos, ubicaciones, usuarios, productos ni reglas que no estén ahí. Si algo falta o es ambiguo, pregunta antes de decidir.
 - Material de referencia **solo local** (excluido en `.gitignore`, puede no existir en otro clon):
   - `docs/002_Formato_Caso_MultiTienda.pdf`: el Caso.
@@ -16,10 +17,11 @@ Instrucciones para Claude Code en este repositorio. Léelas completas antes de c
 ## Stack
 - Kotlin, Jetpack Compose, Material 3, MVVM, Navigation Compose.
 - Un solo módulo (`app`). Paquete raíz: `com.byto.inventario`. `minSdk` 26.
-- Entrega 2: **sin backend, con persistencia local en Room**.
+- Backend propio en `backend/` (Spring Boot + JPA + PostgreSQL en Supabase): cuentas de usuario (4 roles) y catálogo de productos. Las credenciales van solo en variables de entorno.
+- Almacenamiento **diferenciado**: el backend guarda cuentas y catálogo; Room guarda la operación de inventario de cada tienda (ubicaciones, existencias, movimientos, alertas).
   - `LocalInventarioRepository` guarda los datos en el teléfono, carga `DatosSinteticos` en el primer arranque y conserva el retardo simulado (~300 ms) y el interruptor de "sin conexión".
   - `FakeInventarioRepository` (en memoria) queda para las pruebas.
-  - En el futuro se agregará `RemoteInventarioRepository` (Retrofit hacia Spring Boot), que cumplirá la misma interfaz `InventarioRepository`.
+  - EFT: `RemoteInventarioRepository` (Retrofit hacia Spring Boot) cumple la misma interfaz `InventarioRepository`: usa el backend para lo que el backend tiene y delega el resto en `LocalInventarioRepository`, que no se modifica.
 - Recursos nativos: **cámara** (escáner EAN-13, con linterna), **guardado de archivos** (reporte CSV), **compartir** el CSV con otras apps y **vibración**.
 - Dependencias creadas a mano en `di/AppContainer.kt` (sin Hilt ni Koin).
 - **No agregues librerías nuevas** sin preguntar primero y explicar para qué sirven. Aprobadas por ahora:
@@ -28,7 +30,8 @@ Instrucciones para Claude Code en este repositorio. Léelas completas antes de c
   - Room, con el plugin KSP;
   - CameraX;
   - ML Kit Barcode Scanning, en su versión con el modelo incluido;
-  - Core SplashScreen (`androidx.core:core-splashscreen`), para el splash del sistema.
+  - Core SplashScreen (`androidx.core:core-splashscreen`), para el splash del sistema;
+  - Retrofit con su conversor Gson (`com.squareup.retrofit2:retrofit` y `converter-gson`), para el backend y la API externa.
 
 ## Estructura de paquetes
 ```
@@ -78,7 +81,7 @@ com.byto.inventario
   2. Explica en pocas líneas los conceptos nuevos.
   3. Indica cómo ejecutarlo y **qué debería verse** en el emulador.
 - El proyecto debe **compilar al final de cada paso**. Si cambias algo de Gradle, avisa que hay que sincronizar.
-- **No hagas commits ni push.** El estudiante revisa y hace los commits él mismo. Si un paso completa un hito, sugiere un mensaje de commit técnico y descriptivo (la pauta penaliza los mensajes no técnicos).
+- **No hagas commits ni push** salvo que el estudiante lo pida explícitamente; en ese caso, con su identidad de git. Nunca `push --force` ni cambios a `main`. Si un paso completa un hito, sugiere un mensaje de commit técnico y descriptivo (la pauta penaliza los mensajes no técnicos).
 - Después de la fecha de entrega no se toca el repositorio (la pauta lo sanciona con nota 1.0). Si se pide un cambio en esa situación, advierte antes de hacerlo.
 - No borres ni reescribas archivos que no tengan relación con la tarea.
 
@@ -87,6 +90,6 @@ com.byto.inventario
   - Única excepción: los PIN **ficticios** de los 4 usuarios de demostración, escritos solo en `DatosSinteticos.pinesDemo`. No se repiten en pantallas, `strings.xml`, README ni pruebas de interfaz; para la presentación se listan en la guía de demostración.
   - Los PIN solo los lee el repositorio en `autenticar`. `Usuario`, los ViewModels y las pantallas no los contienen ni los reciben.
 - Nada de datos personales reales: ni nombres, ni RUT, ni correos, ni direcciones, ni marcas comerciales reales.
-- Permisos permitidos: solo `CAMERA` (pedido al usarlo, con manejo del rechazo) y `VIBRATE`. No pidas otros (ni ubicación ni almacenamiento: el CSV se guarda con el selector del sistema).
+- Permisos permitidos: solo `CAMERA` (pedido al usarlo, con manejo del rechazo), `VIBRATE` e `INTERNET` (EFT: backend y API externa; es un permiso normal). El tráfico `http://` sin cifrar se permite solo hacia el backend local de desarrollo, con `network_security_config`. No pidas otros (ni ubicación ni almacenamiento: el CSV se guarda con el selector del sistema).
 - No subas al repositorio el material de referencia de `docs/` que está en `.gitignore`.
 - El respaldo automático de Android está desactivado (`allowBackup="false"` y reglas en `res/xml/` que excluyen todo). No lo vuelvas a activar.
