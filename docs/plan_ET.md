@@ -1,0 +1,116 @@
+# BYTO — Plan de trabajo del Examen Final Transversal (EFT)
+
+Documento de trabajo: orden de los pasos, avance y decisiones. Se actualiza al terminar cada paso.
+Plazo: **entrega esta semana** (semana del 2026-12-07). Después de la fecha límite no se toca el repositorio.
+
+Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una decisión.
+
+## Pesos de la pauta (dónde está la nota)
+**Encargo (20 % del EFT)**
+
+| Indicador | Peso | Cómo se cubre | Fase |
+|---|---|---|---|
+| IE 1.3.1 POO: clases, herencia, polimorfismo | 10 % | Jerarquías de excepciones y de tipos de movimiento | 3 |
+| IE 2.3.1 Modularidad y persistencia local | 10 % | MVVM por capas, Room (ya está) | — |
+| IE 2.3.2 GitHub y Trello | 10 % | Commits de ambos, ramas e issues por fase | Todas |
+| IE 2.4.1 Recursos nativos | 15 % | Cámara con linterna, archivos, compartir, vibración (ya está) | — |
+| IE 3.1.1 App completa sin errores | 15 % | Pantallas nuevas de usuarios y revisión final | 5, 9 |
+| IE 3.1.2 Microservicios con base de datos | 20 % | `backend/` Spring Boot | 1 |
+| IE 3.1.3 API externa con Retrofit | 5 % | Pantalla o tarjeta con la API elegida | 6 |
+| IE 3.2.1 Pruebas con ≥ 80 % de cobertura | 10 % | JUnit + MockK + JaCoCo | 0, 7 |
+| IE 3.3.1 APK firmado con `.jks` | 5 % | Firma en Gradle y APK en el repositorio | 8 |
+
+**Defensa individual (80 % del EFT)**: lo que más pesa es la **modificación en vivo** (20 %), **construir un formulario nuevo en vivo** (12 %) y **ejecutar y explicar una prueba unitaria** (15 %). Se prepara en la fase 10.
+
+## Requisitos mínimos obligatorios (pauta)
+- [ ] 4 roles con privilegios diferenciados (falta Administrador)
+- [ ] Login · [ ] registro · [ ] recuperación de contraseña (PIN) · [ ] modificación de perfil
+- [ ] Backend propio con CRUD y endpoints · [ ] almacenamiento local y externo justificados
+- [ ] API externa pública vía Retrofit
+- [x] 2 o más recursos nativos · [x] formularios validados · [x] animaciones · [x] estado desacoplado
+- [ ] Pruebas ≥ 80 % · [ ] APK firmado · [ ] README completo · [ ] personalización visual revisada
+
+## Decisiones
+| # | Tema | Decisión |
+|---|---|---|
+| 1 | Plazo | Esta semana: avanzar rápido, pasos pequeños |
+| 2 | 4.º rol | **Administrador**, diferenciado del Gerente (ver propuesta abajo) |
+| 3 | Backend: n.º de microservicios, base de datos, Java | **[?] Pendiente** |
+| 4 | Librerías nuevas | Aprobadas si son necesarias y se justifican |
+| 5 | Credenciales | Backend con PIN en BCrypt; `.jks` en el repositorio y contraseñas fuera (ver `CLAUDE.md`) |
+| 6 | Contraseña | Se mantiene el PIN de 6 dígitos |
+| 7 | API externa | **[?] Pendiente** |
+
+### Propuesta de roles (confirmar)
+| Rol | Hace | No hace |
+|---|---|---|
+| Operador | Registra movimientos en sus tiendas, consulta inventario y alertas, ve sus movimientos | Administrar nada |
+| Encargado de bodega | Declara reposiciones, revisa descalces, consulta su bodega y tiendas | Registrar movimientos, administrar |
+| Gerente (negocio) | Tablero global, todas las alertas, auditoría, reportes CSV, revisa descalces | Gestionar usuarios, PIN ni ubicaciones |
+| **Administrador (sistema)** | Aprueba registros, asigna rol y ubicaciones, desactiva usuarios, restablece PIN, activa/desactiva ubicaciones (P14 pasa del Gerente al Administrador) | Ver stock, registrar movimientos, reportes de negocio |
+
+### Propuesta de flujos de usuario (confirmar)
+- **Registro** (desde el login): la persona elige el rol que solicita y un PIN; el backend asigna el ID anonimizado (por ejemplo `OP-003`) y la cuenta queda **pendiente** hasta que el Administrador la aprueba y asigna ubicaciones. No se piden nombres, correos ni RUT.
+- **Recuperación de PIN** ("¿Olvidaste tu PIN?"): la persona ingresa su ID y crea una solicitud; el Administrador genera un PIN temporal, que se debe cambiar al ingresar.
+- **Modificación de perfil**: cambiar la etiqueta visible y cambiar el PIN (pide el PIN actual).
+
+## Fases y pasos
+
+### Fase 0 · Preparación
+- [x] 0.1 Ignorar `docs/docs - ET Aplicaciones Moviles/` en `.gitignore`
+- [x] 0.2 Actualizar `CLAUDE.md` al EFT
+- [x] 0.3 Crear este plan
+- [ ] 0.4 Configurar MockK y JaCoCo (`jacocoTestReport`) y medir la cobertura inicial
+- [ ] 0.5 Crear `docs/decisiones_ET.md` con roles, flujos y almacenamiento local frente al externo
+
+### Fase 1 · Backend Spring Boot (`backend/`) — depende de la decisión 3
+- [ ] 1.1 Estructura del proyecto, base de datos y datos iniciales iguales a `DatosSinteticos` (PIN con BCrypt)
+- [ ] 1.2 Usuarios: login, registro, aprobación, restablecimiento de PIN, perfil, CRUD del Administrador
+- [ ] 1.3 Inventario: ubicaciones, productos, existencias, movimientos (con las reglas de `ReglasInventario`), alertas y tablero
+- [ ] 1.4 Errores con el formato del contrato, autorización por rol y pruebas del backend
+- [ ] 1.5 Actualizar `docs/arquitectura_API.md` con los endpoints definitivos
+
+### Fase 2 · Conexión de la app con el backend
+- [ ] 2.1 Retrofit, permiso `INTERNET` y `network_security_config` (solo `10.0.2.2` sin HTTPS)
+- [ ] 2.2 `RemoteInventarioRepository` (DTO, mapeos, errores convertidos a excepciones propias) con pruebas MockK
+- [ ] 2.3 `AppContainer` usa el repositorio remoto; Room queda como caché local justificada
+- [ ] 2.4 Pantalla "Sin conexión" (P16) con fallos de red reales; se retira el interruptor simulado o queda solo como demostración
+
+### Fase 3 · POO
+- [ ] 3.1 Jerarquía de excepciones propias (`sealed class`) usada en repositorios y ViewModels
+- [ ] 3.2 Tipos de movimiento con clase base abstracta y subclases (polimorfismo en lugar de `when`)
+
+### Fase 4 · Rol Administrador
+- [ ] 4.1 `Perfil.ADMINISTRADOR`, `Permisos` y navegación (inicio propio)
+- [ ] 4.2 Pantalla de gestión de usuarios (aprobar, asignar, desactivar, restablecer PIN)
+- [ ] 4.3 P14 Administrar ubicaciones pasa al Administrador
+
+### Fase 5 · Registro, recuperación y perfil
+- [ ] 5.1 Formulario de registro (validación por campo, animaciones)
+- [ ] 5.2 Recuperación de PIN y cambio obligatorio del PIN temporal
+- [ ] 5.3 Pantalla de perfil (etiqueta y cambio de PIN)
+
+### Fase 6 · API externa — depende de la decisión 7
+- [ ] 6.1 Servicio Retrofit propio, repositorio y modelo separados
+- [ ] 6.2 Integración visual, con aviso si falla y último dato guardado
+
+### Fase 7 · Pruebas al 80 %
+- [ ] 7.1 Pruebas MockK de todos los ViewModels
+- [ ] 7.2 Pruebas de repositorios (remoto con MockK, local)
+- [ ] 7.3 (Opcional) Una prueba de componente Compose con Robolectric (guía 3)
+- [ ] 7.4 Reporte JaCoCo ≥ 80 % y captura para el README
+
+### Fase 8 · APK firmado
+- [ ] 8.1 Crear `.jks`, `keystore.properties` ignorado y `signingConfig` en `build.gradle.kts`
+- [ ] 8.2 Generar el APK de release, revisar las reglas de R8 y probarlo en el emulador
+- [ ] 8.3 Dejar el APK y el `.jks` en la carpeta indicada en el README
+
+### Fase 9 · Documentación y presentación
+- [ ] 9.1 README con todo lo exigido (endpoints propios y externos, APK, `.jks`, cómo ejecutar app y backend, commits por persona)
+- [ ] 9.2 PowerPoint con la plantilla Hito 3 (sin cifras inventadas)
+- [ ] 9.3 Revisión final: app y backend, pruebas, cobertura, APK
+
+### Fase 10 · Preparación de la defensa
+- [ ] 10.1 Guía de defensa siguiendo el guion de la pauta
+- [ ] 10.2 Ejercicios de práctica: agregar campo y validación, nueva `Card`/`LazyColumn`, cambio que llega al backend y a la base de datos, ejecutar y explicar una prueba
+- [ ] 10.3 Reparto de temas entre los integrantes (evidencia en GitHub y Trello)
