@@ -130,9 +130,6 @@ private fun ContenidoInicioGerente(estado: EstadoInicioGerente, alAbrir: (Pantal
                 Acceso(stringResource(R.string.acceso_historial), R.drawable.ic_historial) {
                     alAbrir(Pantalla.HISTORIAL)
                 },
-                Acceso(stringResource(R.string.acceso_ubicaciones), R.drawable.ic_ubicacion) {
-                    alAbrir(Pantalla.ADMINISTRAR_UBICACIONES)
-                },
                 Acceso(stringResource(R.string.acceso_exportar_reporte), R.drawable.ic_exportar) {
                     alAbrir(Pantalla.EXPORTAR_REPORTE)
                 },

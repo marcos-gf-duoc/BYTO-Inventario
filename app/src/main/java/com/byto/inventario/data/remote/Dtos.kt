@@ -33,6 +33,18 @@ data class UsuarioDto(
 
 data class LoginDto(val token: String, val usuario: UsuarioDto)
 
+/** Cuerpo del PUT /usuarios/{id} (Administrador). */
+data class ActualizarCuentaDto(
+    val estado: String,
+    val ubicacionesIds: List<String>,
+    val ubicacionesConsultaIds: List<String>
+)
+
+/** El PIN temporal se muestra una sola vez; toString lo oculta por si se registra el objeto. */
+data class PinTemporalDto(val usuarioId: String, val pinTemporal: String) {
+    override fun toString() = "PinTemporalDto(usuarioId=$usuarioId)"
+}
+
 // ---------- Microservicio de inventario ----------
 
 data class UbicacionDto(

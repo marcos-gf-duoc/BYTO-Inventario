@@ -26,6 +26,10 @@
     <string name="titulo_p15">Exportar reporte</string>
     <string name="titulo_p16">Sin conexión</string>
     <string name="titulo_p17">Escanear código</string>
+    <!-- EFT: pantallas del Administrador -->
+    <string name="titulo_p18">Administración</string>
+    <string name="titulo_p19">Gestión de usuarios</string>
+    <string name="titulo_p20">Editar cuenta</string>
 
     <!-- Barras -->
     <string name="accion_volver">Volver</string>
@@ -349,4 +353,62 @@
     <string name="alerta_detalle_descalce">Lo contado difiere del sistema en %1$s unidades. Un Encargado o el Gerente debe revisarlo.</string>
     <string name="alerta_detalle_reposicion_cerrada">La entrada cumple la reposición pendiente de %1$s.</string>
     <string name="alerta_detalle_reposicion">Reposición de %1$s.</string>
+
+    <!-- ========== EFT: Administrador (P18, P19, P20) ========== -->
+    <string name="admin_pendientes">Solicitudes pendientes</string>
+    <string name="admin_solicitudes_pin">Piden recuperar su PIN</string>
+    <string name="admin_activas">Cuentas activas</string>
+    <string name="admin_inactivas">Cuentas inactivas</string>
+    <string name="acceso_gestion_usuarios">Gestionar usuarios</string>
+
+    <string name="filtro_cuentas_pendientes">Pendientes</string>
+    <string name="filtro_cuentas_pin">Piden PIN</string>
+    <string name="filtro_cuentas_activas">Activas</string>
+    <string name="filtro_cuentas_inactivas">Inactivas</string>
+    <string name="filtro_cuentas_todas">Todas</string>
+    <string name="estado_cuenta_pendiente">Pendiente</string>
+    <string name="estado_cuenta_activo">Activa</string>
+    <string name="estado_cuenta_inactivo">Inactiva</string>
+    <string name="cuenta_pidio_pin">Pidió recuperar su PIN</string>
+    <string name="cuenta_tiene_pin_temporal">Tiene un PIN temporal</string>
+    <string name="cuentas_vacio">No hay cuentas en este filtro.</string>
+
+    <string name="cuenta_datos">Datos de la cuenta</string>
+    <string name="cuenta_perfil_estado">%1$s · %2$s</string>
+    <string name="cuenta_tiendas_titulo">Tiendas donde trabaja</string>
+    <string name="cuenta_bodega_titulo">Bodega a cargo</string>
+    <string name="cuenta_consulta_titulo">Tiendas que consulta</string>
+    <string name="cuenta_consulta_ayuda">Las tiendas que abastece la bodega elegida.</string>
+    <string name="cuenta_elige_bodega">Elige primero la bodega.</string>
+    <string name="cuenta_gerente_todas">El Gerente ve todas las ubicaciones; no se le asignan.</string>
+    <string name="cuenta_ubicacion_fila">%1$s · %2$s</string>
+    <string name="cuenta_ubicacion_inactiva">%1$s · %2$s (inactiva)</string>
+    <string name="error_tiendas_obligatorias">Elige al menos una tienda.</string>
+    <string name="error_bodega_obligatoria">Elige la bodega a cargo.</string>
+
+    <string name="cuenta_boton_aprobar">Aprobar cuenta</string>
+    <string name="cuenta_boton_rechazar">Rechazar solicitud</string>
+    <string name="cuenta_boton_guardar">Guardar ubicaciones</string>
+    <string name="cuenta_boton_desactivar">Desactivar cuenta</string>
+    <string name="cuenta_boton_reactivar">Reactivar cuenta</string>
+    <string name="cuenta_boton_pin">Generar PIN temporal</string>
+
+    <string name="cuenta_confirmar_rechazar_titulo">¿Rechazar la solicitud de %1$s?</string>
+    <string name="cuenta_confirmar_rechazar_texto">La solicitud se eliminará. La persona tendrá que registrarse de nuevo.</string>
+    <string name="cuenta_confirmar_desactivar_titulo">¿Desactivar %1$s?</string>
+    <string name="cuenta_confirmar_desactivar_texto">La cuenta no podrá ingresar y se cerrarán sus sesiones abiertas. Su historial se conserva.</string>
+    <string name="cuenta_confirmar_pin_titulo">¿Generar un PIN temporal para %1$s?</string>
+    <string name="cuenta_confirmar_pin_texto">El PIN actual dejará de servir. La persona deberá cambiar el temporal al ingresar.</string>
+    <string name="cuenta_confirmar_si">Confirmar</string>
+    <string name="cuenta_confirmar_no">Cancelar</string>
+
+    <string name="pin_temporal_titulo">PIN temporal de %1$s</string>
+    <string name="pin_temporal_texto">Entrégalo a la persona. Se muestra una sola vez y deberá cambiarlo al ingresar.</string>
+    <string name="pin_temporal_entendido">Entendido</string>
+
+    <string name="cuenta_mensaje_aprobada">Cuenta aprobada.</string>
+    <string name="cuenta_mensaje_guardada">Ubicaciones guardadas.</string>
+    <string name="cuenta_mensaje_desactivada">Cuenta desactivada.</string>
+    <string name="cuenta_mensaje_reactivada">Cuenta reactivada.</string>
+    <string name="cuenta_mensaje_error">No se pudo guardar el cambio. Inténtalo de nuevo.</string>
 </resources>

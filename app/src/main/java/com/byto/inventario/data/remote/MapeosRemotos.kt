@@ -1,6 +1,8 @@
 package com.byto.inventario.data.remote
 
 import com.byto.inventario.data.model.Alerta
+import com.byto.inventario.data.model.Cuenta
+import com.byto.inventario.data.model.EstadoCuenta
 import com.byto.inventario.data.model.EstadoAlerta
 import com.byto.inventario.data.model.Existencia
 import com.byto.inventario.data.model.ExistenciaDetalle
@@ -28,6 +30,17 @@ fun UsuarioDto.aModelo() = Usuario(
     perfil = perfil ?: invalida("perfil"),
     ubicacionesIds = ubicacionesIds.orEmpty(),
     ubicacionesConsultaIds = ubicacionesConsultaIds.orEmpty()
+)
+
+fun UsuarioDto.aCuenta() = Cuenta(
+    id = id,
+    etiqueta = etiqueta,
+    perfil = perfil ?: invalida("perfil"),
+    estado = estado?.let { texto -> EstadoCuenta.entries.find { it.name == texto } } ?: invalida("estado de la cuenta"),
+    ubicacionesIds = ubicacionesIds.orEmpty(),
+    ubicacionesConsultaIds = ubicacionesConsultaIds.orEmpty(),
+    debeCambiarPin = debeCambiarPin == true,
+    solicitaRestablecimiento = solicitaRestablecimiento == true
 )
 
 fun UbicacionDto.aModelo() = Ubicacion(id, nombre, tipo ?: invalida("tipo de ubicación"), dependeDeId, activa)

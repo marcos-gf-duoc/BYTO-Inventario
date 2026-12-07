@@ -39,7 +39,8 @@ com.byto.inventario
     ├── navigation/            (rutas y NavHost)
     ├── components/            (botones, tarjetas, chips de estado reutilizables)
     └── screens/               (splash, login, seleccion, inicio, inventario, detalle, buscar, escaner, movimiento,
-                                alertas, reposicion, historial, ubicaciones, exportar, sinconexion)
+                                alertas, reposicion, historial, ubicaciones, exportar, sinconexion,
+                                administrador: P18 inicio, P19 gestión de usuarios, P20 editar cuenta)
 ```
 
 ## Librerías
@@ -91,6 +92,7 @@ Cómo llega la app al backend: **Android 17 bloquea que las apps se conecten a l
 - `RemoteInventarioRepository` (`data/remote/`): Retrofit + Gson. Convierte los DTO en modelos y los errores en excepciones: sin red o 503 → `SinConexionException`; respuesta de error → `ReglaNegocioException` con el `codigo` del backend.
 - `LocalInventarioRepository` (`data/local/`, Room): **copia local** de lo último que llegó del backend. Empieza vacía (sin `DatosSinteticos`) y se borra al iniciar y al cerrar sesión.
 - `InventarioConCopiaLocal` (`data/repository/`): el que reciben los ViewModels. Lecturas: backend primero y copia en Room; sin conexión, la copia con el aviso "Sin conexión: mostrando los datos guardados". Escrituras: solo con conexión. También es el interruptor oculto de la demo (`SimuladorConexion`).
+- `RemoteCuentasRepository` (`data/remote/`): cuentas de usuario del Administrador (`CuentasRepository`), sin copia local. Comparte con el repositorio de inventario la traducción de errores (`TraductorErrores`).
 - `TokenSesion`: el token, solo en memoria. Un interceptor de OkHttp lo agrega como `Authorization: Bearer …` a las peticiones de los microservicios propios (nunca a la API externa).
 
 ## Endpoints

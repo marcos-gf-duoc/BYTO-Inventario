@@ -23,7 +23,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 **Defensa individual (80 % del EFT)**: lo que más pesa es la **modificación en vivo** (20 %), **construir un formulario nuevo en vivo** (12 %) y **ejecutar y explicar una prueba unitaria** (15 %). Se prepara en la fase 10.
 
 ## Requisitos mínimos obligatorios (pauta)
-- [ ] 4 roles con privilegios diferenciados (falta Administrador)
+- [x] 4 roles con privilegios diferenciados
 - [ ] Login · [ ] registro · [ ] recuperación de contraseña (PIN) · [ ] modificación de perfil
 - [ ] Backend propio con CRUD y endpoints · [ ] almacenamiento local y externo justificados
 - [ ] API externa pública vía Retrofit
@@ -81,9 +81,9 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 3.2 Tipos de movimiento con clase base y subclases (`domain/ReglaMovimiento`, polimorfismo en lugar de `when`)
 
 ### Fase 4 · Rol Administrador
-- [ ] 4.1 `Perfil.ADMINISTRADOR`, `Permisos` y navegación (inicio propio)
-- [ ] 4.2 Pantalla de gestión de usuarios (aprobar, asignar, desactivar, restablecer PIN)
-- [ ] 4.3 P14 Administrar ubicaciones pasa al Administrador
+- [x] 4.1 `Perfil.ADMINISTRADOR`, `Permisos` y navegación (P18, inicio propio, sin elegir ubicación)
+- [x] 4.2 Gestión de usuarios: P19 (lista con filtros) y P20 (aprobar, rechazar, asignar ubicaciones, desactivar, PIN temporal)
+- [x] 4.3 P14 Administrar ubicaciones pasa al Administrador
 
 ### Fase 5 · Registro, recuperación y perfil
 - [ ] 5.1 Formulario de registro (validación por campo, animaciones)

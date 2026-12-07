@@ -30,6 +30,16 @@ object Permisos {
     fun puedeRevisarDescalces(usuario: Usuario?): Boolean =
         usuario?.perfil == Perfil.ENCARGADO_BODEGA || usuario?.perfil == Perfil.GERENTE
 
-    /** Activar o desactivar tiendas y bodegas: solo el Gerente (Caso §3.1, endpoint 3). */
-    fun puedeAdministrarUbicaciones(usuario: Usuario?): Boolean = usuario?.perfil == Perfil.GERENTE
+    /**
+     * Activar o desactivar tiendas y bodegas: solo el Administrador (EFT, docs/decisiones_ET.md).
+     * Es una tarea del sistema, no del negocio; el Gerente ya no la tiene.
+     */
+    fun puedeAdministrarUbicaciones(usuario: Usuario?): Boolean = usuario?.perfil == Perfil.ADMINISTRADOR
+
+    /** Aprobar registros, asignar ubicaciones, desactivar cuentas y generar PIN temporales. */
+    fun puedeAdministrarCuentas(usuario: Usuario?): Boolean = usuario?.perfil == Perfil.ADMINISTRADOR
+
+    /** El Administrador no trabaja en una ubicación: no la elige al ingresar. */
+    fun necesitaElegirUbicacion(usuario: Usuario?): Boolean =
+        usuario != null && usuario.perfil != Perfil.ADMINISTRADOR
 }

@@ -3,10 +3,11 @@ package com.byto.inventario.ui.navigation
 import androidx.annotation.StringRes
 import com.byto.inventario.R
 import com.byto.inventario.data.model.EstadoStock
+import com.byto.inventario.data.model.FiltroCuentas
 import com.byto.inventario.data.model.Perfil
 
 /**
- * Las 18 pantallas de la app (P00 a P17). Cada una tiene:
+ * Las pantallas de la app (P00 a P20; P18 a P20 son del Administrador, EFT). Cada una tiene:
  * - [ruta]: el texto que usa Navigation Compose para identificarla (como una URL interna).
  * - [codigo]: el código del diseño (P00…P17), útil para conversar sobre ella.
  * - [titulo]: el título visible, desde strings.xml.
@@ -46,7 +47,11 @@ enum class Pantalla(
     EXPORTAR_REPORTE("exportar_reporte", "P15", R.string.titulo_p15),
     SIN_CONEXION("sin_conexion", "P16", R.string.titulo_p16),
     // Nueva en E2 (sin mockup): se abre desde P08 y le devuelve el código leído.
-    ESCANEAR_CODIGO("escanear_codigo", "P17", R.string.titulo_p17);
+    ESCANEAR_CODIGO("escanear_codigo", "P17", R.string.titulo_p17),
+    // EFT: Administrador. "?filtro=" es opcional (P18 abre la lista ya filtrada).
+    INICIO_ADMINISTRADOR("inicio_administrador", "P18", R.string.titulo_p18),
+    GESTION_USUARIOS("gestion_usuarios", "P19", R.string.titulo_p19, "gestion_usuarios?filtro={filtro}"),
+    EDITAR_CUENTA("editar_cuenta", "P20", R.string.titulo_p20, "editar_cuenta/{usuarioId}");
 
     companion object {
         // Nombres de los argumentos, compartidos por las rutas y los ViewModels que los leen.
@@ -56,6 +61,8 @@ enum class Pantalla(
         const val ARG_GENERADAS = "generadas"
         const val ARG_ACTUALIZADAS = "actualizadas"
         const val ARG_CERRADAS = "cerradas"
+        const val ARG_FILTRO = "filtro"
+        const val ARG_USUARIO_ID = "usuarioId"
 
         /** Clave con la que P17 deja el código leído para que P08 lo recoja al volver. */
         const val RESULTADO_CODIGO_ESCANEADO = "codigoEscaneado"
@@ -84,6 +91,11 @@ enum class Pantalla(
             "&$ARG_ACTUALIZADAS=${actualizadas.joinToString(",")}" +
             "&$ARG_CERRADAS=${cerradas.joinToString(",")}"
 
+        /** Gestión de usuarios con un filtro ya aplicado: "gestion_usuarios?filtro=PENDIENTES". */
+        fun rutaGestionUsuarios(filtro: FiltroCuentas): String = "${GESTION_USUARIOS.ruta}?$ARG_FILTRO=${filtro.name}"
+
+        fun rutaEditarCuenta(usuarioId: String): String = "${EDITAR_CUENTA.ruta}/$usuarioId"
+
         /** Pantallas sin barras: aún no hay sesión, o no se puede usar la app. */
         val sinBarras = setOf(SPLASH, LOGIN, SELECCION_UBICACION, SIN_CONEXION)
 
@@ -91,22 +103,28 @@ enum class Pantalla(
          * Barra superior, pero sin barra inferior: formularios a pantalla completa (como en el
          * mockup) y el escáner, que necesita todo el espacio para la cámara.
          */
-        val sinBarraInferior = setOf(REGISTRAR_MOVIMIENTO, ESCANEAR_CODIGO)
+        val sinBarraInferior = setOf(
+            REGISTRAR_MOVIMIENTO, ESCANEAR_CODIGO,
+            // El Administrador no trabaja con inventario: sus pantallas no llevan la barra de secciones.
+            INICIO_ADMINISTRADOR, GESTION_USUARIOS, EDITAR_CUENTA, ADMINISTRAR_UBICACIONES
+        )
+
+        /** Pantallas del Administrador: la barra superior muestra su ID y no ofrece cambiar de ubicación. */
+        val delAdministrador = setOf(INICIO_ADMINISTRADOR, GESTION_USUARIOS, EDITAR_CUENTA, ADMINISTRAR_UBICACIONES)
 
         /** Sin flecha "Volver": P10 es un resultado final; se sale con sus botones (o con "atrás"). */
         // get(): se calcula al leerlo, así no importa que [raices] se declare más abajo.
         val sinFlechaVolver: Set<Pantalla> get() = raices + CONFIRMACION_MOVIMIENTO
 
         /** Pantallas raíz de la barra inferior: no muestran flecha "Volver". */
-        val raices = setOf(INICIO_OPERADOR, INICIO_ENCARGADO, INICIO_GERENTE, INVENTARIO, ALERTAS, HISTORIAL)
+        val raices = setOf(INICIO_OPERADOR, INICIO_ENCARGADO, INICIO_GERENTE, INICIO_ADMINISTRADOR, INVENTARIO, ALERTAS, HISTORIAL)
 
         /** Cada perfil tiene su propio inicio. */
         fun inicioDe(perfil: Perfil?): Pantalla = when (perfil) {
             Perfil.OPERADOR -> INICIO_OPERADOR
             Perfil.ENCARGADO_BODEGA -> INICIO_ENCARGADO
             Perfil.GERENTE -> INICIO_GERENTE
-            // Provisorio hasta la fase 4 (inicio propio del Administrador): administra ubicaciones.
-            Perfil.ADMINISTRADOR -> ADMINISTRAR_UBICACIONES
+            Perfil.ADMINISTRADOR -> INICIO_ADMINISTRADOR
             // Sin sesión no hay inicio posible: se vuelve al login.
             null -> LOGIN
         }

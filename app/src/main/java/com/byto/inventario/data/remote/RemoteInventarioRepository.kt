@@ -15,15 +15,7 @@ import com.byto.inventario.data.model.Ubicacion
 import com.byto.inventario.data.model.Usuario
 import com.byto.inventario.data.repository.InventarioRepository
 import com.byto.inventario.data.repository.ReglaNegocioException
-import com.byto.inventario.data.repository.SesionInvalidaException
-import com.byto.inventario.data.repository.SinPermisoException
 import com.byto.inventario.data.repository.SinConexionException
-import android.util.Log
-import com.google.gson.Gson
-import com.google.gson.JsonParseException
-import retrofit2.HttpException
-import java.io.IOException
-import java.time.format.DateTimeParseException
 
 /**
  * Repositorio del EFT: habla con los microservicios por HTTP (Retrofit).
@@ -39,52 +31,10 @@ class RemoteInventarioRepository(
     private val token: TokenSesion
 ) : InventarioRepository {
 
-    private val gson = Gson()
+    /** Traduce los errores de red y HTTP a las excepciones de la app (compartido con las cuentas). */
+    private val errores = TraductorErrores()
 
-    /**
-     * Toda llamada pasa por aquí y traduce los errores a las excepciones de la app:
-     * - IOException (sin red, servidor apagado, tiempo agotado) → SinConexionException (P16).
-     * - HttpException (respuesta 4xx/5xx) → ReglaNegocioException con el "codigo" del JSON de error.
-     *   503 significa que un microservicio no alcanza a otro: también es "sin conexión".
-     * - JSON con un formato inesperado → ReglaNegocioException("RESPUESTA_INVALIDA").
-     */
-    private suspend fun <T> llamar(bloque: suspend () -> T): T = try {
-        bloque()
-    } catch (e: HttpException) {
-        throw traducir(e)
-    } catch (e: IOException) {
-        // Se registra la causa técnica para depurar (no incluye el token ni los datos enviados).
-        Log.w(ETIQUETA_LOG, "Sin conexión con el backend: ${e.javaClass.simpleName}: ${e.message}")
-        throw SinConexionException()
-    } catch (e: JsonParseException) {
-        throw ReglaNegocioException("RESPUESTA_INVALIDA", "Respuesta del servidor con formato inesperado.")
-    } catch (e: DateTimeParseException) {
-        throw ReglaNegocioException("RESPUESTA_INVALIDA", "Fecha del servidor con formato inesperado.")
-    }
-
-    /** Lee el JSON { "codigo", "mensaje" } del cuerpo de error. */
-    internal fun traducir(e: HttpException): Exception {
-        if (e.code() == 503) return SinConexionException()
-        val cuerpo = try {
-            e.response()?.errorBody()?.string()
-        } catch (io: IOException) {
-            null
-        }
-        val error = try {
-            cuerpo?.let { gson.fromJson(it, ErrorDto::class.java) }
-        } catch (j: JsonParseException) {
-            null
-        }
-        val codigo = error?.codigo ?: "HTTP_${e.code()}"
-        val mensaje = error?.mensaje ?: "El servidor respondió ${e.code()}."
-        // Se elige la subclase según el código: así quien la atrapa sabe qué hacer (su "accion").
-        // Ojo: PIN_INCORRECTO también es 401, pero es un error del formulario, no una sesión vencida.
-        return when (codigo) {
-            in CODIGOS_SESION_INVALIDA -> SesionInvalidaException(codigo, mensaje)
-            "SIN_PERMISO" -> SinPermisoException(codigo, mensaje)
-            else -> ReglaNegocioException(codigo, mensaje)
-        }
-    }
+    private suspend fun <T> llamar(bloque: suspend () -> T): T = errores.llamar(bloque)
 
     // ---------- Sesión (microservicio de usuarios) ----------
 
@@ -172,11 +122,4 @@ class RemoteInventarioRepository(
         llamar { apiInventario.cambiarEstadoAlerta(alertaId, CambioEstadoAlertaDto(EstadoAlerta.REVISADA)).aModelo() }
 
     override suspend fun obtenerTablero(): Tablero = llamar { apiInventario.tablero().aModelo() }
-
-    private companion object {
-        const val ETIQUETA_LOG = "BYTO"
-
-        /** Códigos del backend que significan "la sesión ya no sirve". */
-        val CODIGOS_SESION_INVALIDA = setOf("SIN_SESION", "SESION_INVALIDA", "SESION_EXPIRADA")
-    }
 }

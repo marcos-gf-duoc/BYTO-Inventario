@@ -27,7 +27,7 @@ import com.byto.inventario.R
 fun BarraSuperior(
     titulo: String,
     subtitulo: String?,
-    alCambiarUbicacion: () -> Unit,
+    alCambiarUbicacion: (() -> Unit)?,
     alCerrarSesion: () -> Unit,
     alVolver: (() -> Unit)? = null
 ) {
@@ -56,11 +56,14 @@ fun BarraSuperior(
             }
         },
         actions = {
-            IconButton(onClick = alCambiarUbicacion) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_ubicacion),
-                    contentDescription = stringResource(R.string.accion_cambiar_ubicacion)
-                )
+            // null = sin botón (el Administrador no trabaja en una ubicación).
+            if (alCambiarUbicacion != null) {
+                IconButton(onClick = alCambiarUbicacion) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_ubicacion),
+                        contentDescription = stringResource(R.string.accion_cambiar_ubicacion)
+                    )
+                }
             }
             IconButton(onClick = alCerrarSesion) {
                 Icon(

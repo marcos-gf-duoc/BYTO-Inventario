@@ -7,6 +7,8 @@ import com.byto.inventario.data.repository.InventarioRepository
 import com.byto.inventario.data.repository.SesionRepository
 import com.byto.inventario.BuildConfig
 import com.byto.inventario.data.remote.ClientesHttp
+import com.byto.inventario.data.remote.RemoteCuentasRepository
+import com.byto.inventario.data.repository.CuentasRepository
 import com.byto.inventario.data.remote.RemoteInventarioRepository
 import com.byto.inventario.data.remote.TokenSesion
 import com.byto.inventario.data.repository.InventarioConCopiaLocal
@@ -45,6 +47,11 @@ class AppContainer(context: Context) {
 
     /** Si el backend avisa que el token venció, se cierra la sesión y la app vuelve al login. */
     private val repositorio = InventarioConCopiaLocal(repositorioRemoto, copiaLocal) {
+        sesionRepository.cerrarSesion()
+    }
+
+    /** Cuentas de usuario (Administrador): microservicio de usuarios, sin copia local. */
+    val cuentasRepository: CuentasRepository = RemoteCuentasRepository(clientes.usuarios) {
         sesionRepository.cerrarSesion()
     }
 

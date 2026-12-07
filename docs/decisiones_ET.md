@@ -45,6 +45,18 @@ Se agregan al conjunto de E2 (los PIN ficticios se escriben solo en la carga ini
 | **AD-001** | Administrador BYTO | **Administrador** | Activo | — (no opera inventario) |
 | **OP-003** | Operario Concepción (solicitud) | Operador | **Pendiente** | — (para demostrar la aprobación) |
 
+## Pantallas del Administrador (sin mockup)
+| Pantalla | Qué hace |
+|---|---|
+| P18 Inicio del Administrador | Contadores de cuentas (pendientes, piden PIN, activas, inactivas); cada tarjeta abre P19 ya filtrada. Accesos a "Gestionar usuarios" y "Ubicaciones" (P14). |
+| P19 Gestión de usuarios | Lista de cuentas con filtros (Pendientes, Piden PIN, Activas, Inactivas, Todas); el estado siempre va en texto. |
+| P20 Editar cuenta | Aprobar o rechazar una solicitud, asignar ubicaciones (tiendas del Operador; bodega y tiendas de consulta del Encargado), desactivar o reactivar, y generar un PIN temporal. |
+
+- El Administrador ingresa directo a P18: no elige ubicación y no ve la barra inferior del inventario.
+- P20 valida por campo con `domain/ValidacionCuenta`: un Operador activo necesita al menos una tienda; un Encargado activo, su bodega. Al elegir la bodega se proponen sus tiendas para consulta.
+- Rechazar, desactivar y generar un PIN temporal piden confirmación. El PIN temporal se muestra una sola vez, en un diálogo que no se cierra tocando fuera.
+- Las cuentas de Administrador no aparecen como editables (el backend las protege).
+
 ## Flujos de usuario
 ### Registro (desde P01)
 1. La persona elige el perfil que solicita (Operador, Encargado de bodega o Gerente), escribe una etiqueta descriptiva (sin nombres reales) y un PIN de 6 dígitos con su confirmación.
