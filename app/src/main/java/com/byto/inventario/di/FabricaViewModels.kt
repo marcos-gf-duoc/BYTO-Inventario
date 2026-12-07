@@ -8,6 +8,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.byto.inventario.BytoApp
 import com.byto.inventario.ui.navigation.SesionViewModel
 import com.byto.inventario.ui.screens.administrador.EditarCuentaViewModel
+import com.byto.inventario.ui.screens.cuenta.CambiarPinViewModel
+import com.byto.inventario.ui.screens.cuenta.PerfilViewModel
+import com.byto.inventario.ui.screens.cuenta.RecuperarPinViewModel
+import com.byto.inventario.ui.screens.cuenta.RegistroViewModel
 import com.byto.inventario.ui.screens.administrador.GestionUsuariosViewModel
 import com.byto.inventario.ui.screens.administrador.InicioAdministradorViewModel
 import com.byto.inventario.ui.screens.alertas.AlertasViewModel
@@ -117,6 +121,17 @@ object FabricaViewModels {
         initializer {
             val c = contenedor()
             EditarCuentaViewModel(c.cuentasRepository, c.inventarioRepository, c.sesionRepository, createSavedStateHandle())
+        }
+        // ---------- Cuenta propia (EFT) ----------
+        initializer { RegistroViewModel(contenedor().cuentasRepository) }
+        initializer { RecuperarPinViewModel(contenedor().cuentasRepository) }
+        initializer {
+            val c = contenedor()
+            PerfilViewModel(c.cuentasRepository, c.sesionRepository)
+        }
+        initializer {
+            val c = contenedor()
+            CambiarPinViewModel(c.cuentasRepository, c.sesionRepository, createSavedStateHandle())
         }
     }
 

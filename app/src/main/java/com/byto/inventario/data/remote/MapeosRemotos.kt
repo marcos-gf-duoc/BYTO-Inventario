@@ -29,7 +29,8 @@ fun UsuarioDto.aModelo() = Usuario(
     etiqueta = etiqueta,
     perfil = perfil ?: invalida("perfil"),
     ubicacionesIds = ubicacionesIds.orEmpty(),
-    ubicacionesConsultaIds = ubicacionesConsultaIds.orEmpty()
+    ubicacionesConsultaIds = ubicacionesConsultaIds.orEmpty(),
+    debeCambiarPin = debeCambiarPin == true
 )
 
 fun UsuarioDto.aCuenta() = Cuenta(

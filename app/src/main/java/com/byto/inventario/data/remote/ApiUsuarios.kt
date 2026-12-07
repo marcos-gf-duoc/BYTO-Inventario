@@ -26,6 +26,21 @@ interface ApiUsuarios {
     @GET("api/v1/usuarios/operadores")
     suspend fun operadores(): List<String>
 
+    // ---------- Registro, recuperación y perfil propio ----------
+
+    @POST("api/v1/usuarios/registro")
+    suspend fun registrar(@Body datos: RegistroDto): UsuarioDto
+
+    /** 202 sin datos útiles: la respuesta es la misma exista o no el ID. */
+    @POST("api/v1/usuarios/recuperacion")
+    suspend fun solicitarRecuperacion(@Body datos: RecuperacionDto): Response<Unit>
+
+    @PUT("api/v1/perfil")
+    suspend fun editarPerfil(@Body datos: EditarPerfilDto): UsuarioDto
+
+    @PUT("api/v1/perfil/pin")
+    suspend fun cambiarPin(@Body datos: CambioPinDto): UsuarioDto
+
     // ---------- Administrador ----------
 
     /** Sin filtros = todas; estado=PENDIENTE…; solicitudesPin=true = las que pidieron PIN. */

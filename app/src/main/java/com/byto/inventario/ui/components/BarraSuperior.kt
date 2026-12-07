@@ -29,7 +29,8 @@ fun BarraSuperior(
     subtitulo: String?,
     alCambiarUbicacion: (() -> Unit)?,
     alCerrarSesion: () -> Unit,
-    alVolver: (() -> Unit)? = null
+    alVolver: (() -> Unit)? = null,
+    alAbrirPerfil: (() -> Unit)? = null
 ) {
     TopAppBar(
         title = {
@@ -62,6 +63,15 @@ fun BarraSuperior(
                     Icon(
                         painter = painterResource(R.drawable.ic_ubicacion),
                         contentDescription = stringResource(R.string.accion_cambiar_ubicacion)
+                    )
+                }
+            }
+            // EFT: Mi perfil (descripción y cambio de PIN).
+            if (alAbrirPerfil != null) {
+                IconButton(onClick = alAbrirPerfil) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_persona),
+                        contentDescription = stringResource(R.string.accion_mi_perfil)
                     )
                 }
             }

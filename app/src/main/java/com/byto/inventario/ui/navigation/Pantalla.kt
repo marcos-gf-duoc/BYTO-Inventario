@@ -7,7 +7,7 @@ import com.byto.inventario.data.model.FiltroCuentas
 import com.byto.inventario.data.model.Perfil
 
 /**
- * Las pantallas de la app (P00 a P20; P18 a P20 son del Administrador, EFT). Cada una tiene:
+ * Las pantallas de la app (P00 a P24). EFT: P18 a P20 son del Administrador; P21 a P24, de la propia cuenta. Cada una tiene:
  * - [ruta]: el texto que usa Navigation Compose para identificarla (como una URL interna).
  * - [codigo]: el código del diseño (P00…P17), útil para conversar sobre ella.
  * - [titulo]: el título visible, desde strings.xml.
@@ -51,7 +51,12 @@ enum class Pantalla(
     // EFT: Administrador. "?filtro=" es opcional (P18 abre la lista ya filtrada).
     INICIO_ADMINISTRADOR("inicio_administrador", "P18", R.string.titulo_p18),
     GESTION_USUARIOS("gestion_usuarios", "P19", R.string.titulo_p19, "gestion_usuarios?filtro={filtro}"),
-    EDITAR_CUENTA("editar_cuenta", "P20", R.string.titulo_p20, "editar_cuenta/{usuarioId}");
+    EDITAR_CUENTA("editar_cuenta", "P20", R.string.titulo_p20, "editar_cuenta/{usuarioId}"),
+    // EFT: la propia cuenta. "?obligatorio=true" = cambio de PIN temporal al ingresar.
+    REGISTRO("registro", "P21", R.string.titulo_p21),
+    RECUPERAR_PIN("recuperar_pin", "P22", R.string.titulo_p22),
+    PERFIL("perfil", "P23", R.string.titulo_p23),
+    CAMBIAR_PIN("cambiar_pin", "P24", R.string.titulo_p24, "cambiar_pin?obligatorio={obligatorio}");
 
     companion object {
         // Nombres de los argumentos, compartidos por las rutas y los ViewModels que los leen.
@@ -63,6 +68,7 @@ enum class Pantalla(
         const val ARG_CERRADAS = "cerradas"
         const val ARG_FILTRO = "filtro"
         const val ARG_USUARIO_ID = "usuarioId"
+        const val ARG_OBLIGATORIO = "obligatorio"
 
         /** Clave con la que P17 deja el código leído para que P08 lo recoja al volver. */
         const val RESULTADO_CODIGO_ESCANEADO = "codigoEscaneado"
@@ -96,8 +102,10 @@ enum class Pantalla(
 
         fun rutaEditarCuenta(usuarioId: String): String = "${EDITAR_CUENTA.ruta}/$usuarioId"
 
+        fun rutaCambiarPin(obligatorio: Boolean): String = "${CAMBIAR_PIN.ruta}?$ARG_OBLIGATORIO=$obligatorio"
+
         /** Pantallas sin barras: aún no hay sesión, o no se puede usar la app. */
-        val sinBarras = setOf(SPLASH, LOGIN, SELECCION_UBICACION, SIN_CONEXION)
+        val sinBarras = setOf(SPLASH, LOGIN, SELECCION_UBICACION, SIN_CONEXION, REGISTRO, RECUPERAR_PIN, CAMBIAR_PIN)
 
         /**
          * Barra superior, pero sin barra inferior: formularios a pantalla completa (como en el
@@ -106,7 +114,9 @@ enum class Pantalla(
         val sinBarraInferior = setOf(
             REGISTRAR_MOVIMIENTO, ESCANEAR_CODIGO,
             // El Administrador no trabaja con inventario: sus pantallas no llevan la barra de secciones.
-            INICIO_ADMINISTRADOR, GESTION_USUARIOS, EDITAR_CUENTA, ADMINISTRAR_UBICACIONES
+            INICIO_ADMINISTRADOR, GESTION_USUARIOS, EDITAR_CUENTA, ADMINISTRAR_UBICACIONES,
+            // Mi perfil es para todos los perfiles (también el Administrador, que no tiene secciones).
+            PERFIL
         )
 
         /** Pantallas del Administrador: la barra superior muestra su ID y no ofrece cambiar de ubicación. */

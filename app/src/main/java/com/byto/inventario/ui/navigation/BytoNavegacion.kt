@@ -35,6 +35,10 @@ import com.byto.inventario.di.FabricaViewModels
 import com.byto.inventario.domain.Permisos
 import com.byto.inventario.ui.components.AvisoCopiaLocal
 import com.byto.inventario.ui.screens.administrador.PantallaEditarCuenta
+import com.byto.inventario.ui.screens.cuenta.PantallaCambiarPin
+import com.byto.inventario.ui.screens.cuenta.PantallaPerfil
+import com.byto.inventario.ui.screens.cuenta.PantallaRecuperarPin
+import com.byto.inventario.ui.screens.cuenta.PantallaRegistro
 import com.byto.inventario.ui.screens.administrador.PantallaGestionUsuarios
 import com.byto.inventario.ui.screens.administrador.PantallaInicioAdministrador
 import com.byto.inventario.ui.components.BarraInferior
@@ -107,6 +111,17 @@ fun BytoNavegacion(
         }
     }
     val irASinConexion = { navController.navigate(Pantalla.SIN_CONEXION.ruta) }
+
+    // Después del login (o del cambio obligatorio de PIN): el Administrador no elige ubicación
+    // y va directo a su inicio; los demás eligen dónde trabajar.
+    val continuarTrasIngresar = {
+        val usuarioActual = sesionViewModel.usuarioActivo.value
+        if (Permisos.necesitaElegirUbicacion(usuarioActual)) {
+            navController.navegarLimpiandoPila(Pantalla.SELECCION_UBICACION)
+        } else {
+            navController.navegarLimpiandoPila(Pantalla.inicioDe(usuarioActual?.perfil))
+        }
+    }
     val irALogin = { navController.navegarLimpiandoPila(Pantalla.LOGIN) }
 
     // Si la sesión se cierra sola (por ejemplo, el backend avisó que el token venció) mientras
@@ -133,7 +148,7 @@ fun BytoNavegacion(
                             Pantalla.REGISTRAR_MOVIMIENTO, Pantalla.CONFIRMACION_MOVIMIENTO ->
                                 if (ubicacion != null && usuario != null) "${ubicacion?.id} · ${usuario?.id}" else null
                             // Pantallas del Administrador: no hay ubicación activa, solo quién administra.
-                            in Pantalla.delAdministrador -> usuario?.id
+                            in Pantalla.delAdministrador, Pantalla.PERFIL -> usuario?.id
                             // Alertas e Historial abarcan todas las ubicaciones del usuario: mientras cargan, su ID.
                             Pantalla.ALERTAS, Pantalla.HISTORIAL -> usuario?.id
                             // Quién exporta (como en el mockup: "GE-001").
@@ -154,6 +169,9 @@ fun BytoNavegacion(
                     },
                     alVolver = if (pantallaConBarras in Pantalla.sinFlechaVolver) null else {
                         { navController.navigateUp() }
+                    },
+                    alAbrirPerfil = if (pantallaConBarras == Pantalla.PERFIL) null else {
+                        { navController.navigate(Pantalla.PERFIL.ruta) }
                     }
                 )
             }
@@ -189,15 +207,16 @@ fun BytoNavegacion(
             }
             composable(Pantalla.LOGIN.ruta) {
                 PantallaLogin(
-                    // El Administrador no elige ubicación: va directo a su inicio.
+                    // Con PIN temporal, primero hay que cambiarlo; si no, se sigue al inicio.
                     alIngresar = {
-                        val usuarioActual = sesionViewModel.usuarioActivo.value
-                        if (Permisos.necesitaElegirUbicacion(usuarioActual)) {
-                            navController.navigate(Pantalla.SELECCION_UBICACION.ruta)
+                        if (sesionViewModel.usuarioActivo.value?.debeCambiarPin == true) {
+                            navController.navigate(Pantalla.rutaCambiarPin(obligatorio = true))
                         } else {
-                            navController.navegarLimpiandoPila(Pantalla.inicioDe(usuarioActual?.perfil))
+                            continuarTrasIngresar()
                         }
                     },
+                    alCrearCuenta = { navController.navigate(Pantalla.REGISTRO.ruta) },
+                    alRecuperarPin = { navController.navigate(Pantalla.RECUPERAR_PIN.ruta) },
                     alSinConexion = irASinConexion
                 )
             }
@@ -370,6 +389,42 @@ fun BytoNavegacion(
             composable(Pantalla.EDITAR_CUENTA.patron) {
                 PantallaEditarCuenta(
                     alTerminar = { navController.popBackStack() },
+                    alSinConexion = irASinConexion,
+                    alSinSesion = irALogin
+                )
+            }
+            // ---------- Cuenta propia (EFT) ----------
+            composable(Pantalla.REGISTRO.ruta) {
+                PantallaRegistro(alVolver = { navController.popBackStack() }, alSinConexion = irASinConexion)
+            }
+            composable(Pantalla.RECUPERAR_PIN.ruta) {
+                PantallaRecuperarPin(alVolver = { navController.popBackStack() }, alSinConexion = irASinConexion)
+            }
+            composable(Pantalla.PERFIL.ruta) {
+                PantallaPerfil(
+                    alCambiarPin = { navController.navigate(Pantalla.rutaCambiarPin(obligatorio = false)) },
+                    alSinConexion = irASinConexion,
+                    alSinSesion = irALogin
+                )
+            }
+            composable(
+                route = Pantalla.CAMBIAR_PIN.patron,
+                arguments = listOf(
+                    navArgument(Pantalla.ARG_OBLIGATORIO) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { entrada ->
+                val obligatorio = entrada.arguments?.getString(Pantalla.ARG_OBLIGATORIO).toBoolean()
+                PantallaCambiarPin(
+                    alTerminar = { if (obligatorio) continuarTrasIngresar() else navController.popBackStack() },
+                    alVolver = { navController.popBackStack() },
+                    alAbandonar = {
+                        sesionViewModel.cerrarSesion()
+                        navController.navegarLimpiandoPila(Pantalla.LOGIN)
+                    },
                     alSinConexion = irASinConexion,
                     alSinSesion = irALogin
                 )

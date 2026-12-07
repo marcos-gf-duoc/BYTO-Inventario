@@ -29,6 +29,11 @@ class SesionRepository {
         _ubicacionActiva.value = null
     }
 
+    /** Actualiza los datos del usuario activo (por ejemplo, tras cambiar su etiqueta o su PIN). */
+    fun actualizarUsuario(usuario: Usuario) {
+        _usuarioActivo.value = usuario
+    }
+
     fun seleccionarUbicacion(ubicacion: Ubicacion) {
         _ubicacionActiva.value = ubicacion
     }

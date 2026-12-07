@@ -24,7 +24,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 
 ## Requisitos mínimos obligatorios (pauta)
 - [x] 4 roles con privilegios diferenciados
-- [ ] Login · [ ] registro · [ ] recuperación de contraseña (PIN) · [ ] modificación de perfil
+- [x] Login · [x] registro · [x] recuperación de contraseña (PIN) · [x] modificación de perfil
 - [ ] Backend propio con CRUD y endpoints · [ ] almacenamiento local y externo justificados
 - [ ] API externa pública vía Retrofit
 - [x] 2 o más recursos nativos · [x] formularios validados · [x] animaciones · [x] estado desacoplado
@@ -86,9 +86,9 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 4.3 P14 Administrar ubicaciones pasa al Administrador
 
 ### Fase 5 · Registro, recuperación y perfil
-- [ ] 5.1 Formulario de registro (validación por campo, animaciones)
-- [ ] 5.2 Recuperación de PIN y cambio obligatorio del PIN temporal
-- [ ] 5.3 Pantalla de perfil (etiqueta y cambio de PIN)
+- [x] 5.1 Formulario de registro P21 (validación por campo, PIN débil, ID asignado)
+- [x] 5.2 Recuperación de PIN P22 y cambio obligatorio del PIN temporal P24
+- [x] 5.3 Pantalla Mi perfil P23 (descripción y cambio de PIN)
 
 ### Fase 6 · API externa (feriados)
 - [ ] 6.1 Servicio Retrofit propio, repositorio y modelo separados

@@ -14,7 +14,13 @@ enum class ErrorLogin {
     PIN_INCOMPLETO,
 
     /** El repositorio rechazó el PIN. */
-    PIN_INCORRECTO
+    PIN_INCORRECTO,
+
+    /** EFT: la cuenta se registró pero el Administrador aún no la aprueba. */
+    CUENTA_PENDIENTE,
+
+    /** EFT: el Administrador desactivó la cuenta. */
+    CUENTA_INACTIVA
 }
 
 /** Error de cada campo; null = el campo está bien. */
@@ -59,6 +65,9 @@ object ValidacionLogin {
     fun desdeRechazo(codigo: String): ErroresLogin? = when (codigo) {
         "NO_ENCONTRADO" -> ErroresLogin(usuario = ErrorLogin.USUARIO_NO_ENCONTRADO)
         "PIN_INCORRECTO" -> ErroresLogin(pin = ErrorLogin.PIN_INCORRECTO)
+        // El PIN era correcto, pero la cuenta no puede ingresar: el aviso va bajo el ID.
+        "CUENTA_PENDIENTE" -> ErroresLogin(usuario = ErrorLogin.CUENTA_PENDIENTE)
+        "CUENTA_INACTIVA" -> ErroresLogin(usuario = ErrorLogin.CUENTA_INACTIVA)
         else -> null
     }
 }

@@ -33,6 +33,19 @@ data class UsuarioDto(
 
 data class LoginDto(val token: String, val usuario: UsuarioDto)
 
+/** Cuerpo del registro. toString oculta los PIN por si el objeto se registra en un log. */
+data class RegistroDto(val perfil: Perfil, val etiqueta: String, val pin: String, val pinConfirmacion: String) {
+    override fun toString() = "RegistroDto(perfil=$perfil, etiqueta=$etiqueta)"
+}
+
+data class RecuperacionDto(val usuarioId: String)
+
+data class EditarPerfilDto(val etiqueta: String)
+
+data class CambioPinDto(val pinActual: String, val pinNuevo: String, val pinConfirmacion: String) {
+    override fun toString() = "CambioPinDto(***)"
+}
+
 /** Cuerpo del PUT /usuarios/{id} (Administrador). */
 data class ActualizarCuentaDto(
     val estado: String,

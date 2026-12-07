@@ -65,6 +65,7 @@ public class UsuarioServicio {
         if (!datos.pin().equals(datos.pinConfirmacion())) {
             throw new DatosInvalidosException("PIN_NO_COINCIDE", "La confirmación no coincide con el PIN.");
         }
+        exigirPinSeguro(datos.pin());
         Usuario nuevo = new Usuario(siguienteId(datos.perfil()), datos.etiqueta().trim(), datos.perfil(),
                 EstadoUsuario.PENDIENTE, codificador.encode(datos.pin()), List.of(), List.of(), reloj.instant());
         return UsuarioDto.desde(usuarios.save(nuevo));
@@ -104,6 +105,7 @@ public class UsuarioServicio {
         if (datos.pinNuevo().equals(datos.pinActual())) {
             throw new DatosInvalidosException("PIN_REPETIDO", "El PIN nuevo debe ser distinto del actual.");
         }
+        exigirPinSeguro(datos.pinNuevo());
         usuario.setPinHash(codificador.encode(datos.pinNuevo()));
         usuario.setDebeCambiarPin(false);
         return UsuarioDto.desde(usuarios.save(usuario));
@@ -207,6 +209,28 @@ public class UsuarioServicio {
     }
 
     // ---------- Ayudantes ----------
+
+    /**
+     * Un PIN débil es fácil de adivinar: todos los dígitos iguales (111111) o seguidos
+     * (123456, 654321). Se rechaza al registrarse y al cambiar el PIN.
+     * (Los PIN de demostración de la carga inicial no pasan por aquí.)
+     */
+    static boolean esPinDebil(String pin) {
+        boolean iguales = true, subiendo = true, bajando = true;
+        for (int i = 1; i < pin.length(); i++) {
+            int anterior = pin.charAt(i - 1), actual = pin.charAt(i);
+            if (actual != anterior) iguales = false;
+            if (actual != anterior + 1) subiendo = false;
+            if (actual != anterior - 1) bajando = false;
+        }
+        return iguales || subiendo || bajando;
+    }
+
+    private static void exigirPinSeguro(String pin) {
+        if (esPinDebil(pin)) {
+            throw new DatosInvalidosException("PIN_DEBIL", "El PIN es muy fácil de adivinar (dígitos iguales o seguidos).");
+        }
+    }
 
     /** Lanza 403 si el perfil de quien llama no está entre los permitidos. */
     static void exigirPerfil(Usuario usuario, Perfil... permitidos) {

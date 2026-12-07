@@ -3,13 +3,15 @@ package com.byto.inventario.data.remote
 import com.byto.inventario.data.model.Cuenta
 import com.byto.inventario.data.model.EstadoCuenta
 import com.byto.inventario.data.model.FiltroCuentas
+import com.byto.inventario.data.model.Perfil
+import com.byto.inventario.data.model.Usuario
 import com.byto.inventario.data.repository.CuentasRepository
 import com.byto.inventario.data.repository.ErrorByto
 import com.byto.inventario.data.repository.AccionSugerida
 
 /**
- * Cuentas de usuario en el microservicio de usuarios (Administrador). Sin copia local:
- * administrar cuentas exige conexión, porque el servidor es quien aplica cada cambio.
+ * Cuentas de usuario en el microservicio de usuarios: registro, recuperación, perfil propio y
+ * administración. Sin copia local: todo exige conexión, porque el servidor aplica cada cambio.
  *
  * @param alSesionInvalida igual que en InventarioConCopiaLocal: si el token venció, se cierra
  * la sesión y la app vuelve al login.
@@ -28,6 +30,22 @@ class RemoteCuentasRepository(
         if (e.accion == AccionSugerida.VOLVER_AL_LOGIN) alSesionInvalida()
         throw e
     }
+
+    override suspend fun registrar(perfil: Perfil, etiqueta: String, pin: String, pinConfirmacion: String): Cuenta =
+        llamar { api.registrar(RegistroDto(perfil, etiqueta.trim(), pin, pinConfirmacion)).aCuenta() }
+
+    override suspend fun solicitarRecuperacion(usuarioId: String) {
+        llamar {
+            val respuesta = api.solicitarRecuperacion(RecuperacionDto(usuarioId.trim()))
+            if (!respuesta.isSuccessful) throw retrofit2.HttpException(respuesta)
+        }
+    }
+
+    override suspend fun editarEtiqueta(etiqueta: String): Usuario =
+        llamar { api.editarPerfil(EditarPerfilDto(etiqueta.trim())).aModelo() }
+
+    override suspend fun cambiarPin(pinActual: String, pinNuevo: String, pinConfirmacion: String): Usuario =
+        llamar { api.cambiarPin(CambioPinDto(pinActual, pinNuevo, pinConfirmacion)).aModelo() }
 
     override suspend fun listarCuentas(filtro: FiltroCuentas): List<Cuenta> = llamar {
         val lista = when (filtro) {

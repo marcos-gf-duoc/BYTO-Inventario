@@ -40,7 +40,8 @@ com.byto.inventario
     ├── components/            (botones, tarjetas, chips de estado reutilizables)
     └── screens/               (splash, login, seleccion, inicio, inventario, detalle, buscar, escaner, movimiento,
                                 alertas, reposicion, historial, ubicaciones, exportar, sinconexion,
-                                administrador: P18 inicio, P19 gestión de usuarios, P20 editar cuenta)
+                                administrador: P18 inicio, P19 gestión de usuarios, P20 editar cuenta,
+                                cuenta: P21 registro, P22 recuperar PIN, P23 mi perfil, P24 cambiar PIN)
 ```
 
 ## Librerías
@@ -228,7 +229,7 @@ Tipos de apoyo (en `data/model/`):
 | `SIN_SESION`, `SESION_INVALIDA`, `SESION_EXPIRADA` | 401 | Falta el token, no existe o venció (12 horas) |
 | `SIN_PERMISO` | 403 | El perfil o las ubicaciones del usuario no permiten la acción |
 | `CUENTA_PENDIENTE`, `CUENTA_INACTIVA` | 403 | Login de una cuenta sin aprobar o desactivada |
-| `PERFIL_NO_PERMITIDO`, `PIN_NO_COINCIDE`, `PIN_REPETIDO` | 400 | Registro o cambio de PIN inválido |
+| `PERFIL_NO_PERMITIDO`, `PIN_NO_COINCIDE`, `PIN_REPETIDO`, `PIN_DEBIL` | 400 | Registro o cambio de PIN inválido (`PIN_DEBIL`: dígitos iguales o seguidos) |
 | `UBICACIONES_OBLIGATORIAS`, `UBICACION_INVALIDA` | 400 | El Administrador aprueba sin ubicaciones o con una que no corresponde al perfil |
 | `USUARIO_PROTEGIDO`, `SOLO_PENDIENTES`, `CUENTA_NO_ACTIVA` | 409 | Reglas de administración de cuentas |
 | `RANGO_FECHAS_INVALIDO` | 400 | "Desde" posterior a "Hasta" en el historial |

@@ -70,6 +70,21 @@ Se agregan al conjunto de E2 (los PIN ficticios se escriben solo en la carga ini
 2. El Administrador ve las solicitudes y genera un **PIN temporal** de 6 dígitos al azar, que se muestra una sola vez para entregarlo.
 3. Al ingresar con el PIN temporal, la app obliga a definir un PIN nuevo antes de continuar.
 
+### PIN seguro (registro y cambio de PIN)
+- Se rechazan los **PIN débiles**: todos los dígitos iguales (111111) o seguidos (123456, 654321), código `PIN_DEBIL`. Lo revisan la app (para avisar mientras se escribe) y el backend (autoridad).
+- Los PIN de demostración de la carga inicial no pasan por esta regla (se crean directamente en la base).
+- El cambio obligatorio del PIN temporal lo exige la app: después del login se abre P24 y "atrás" cierra la sesión.
+
+### Pantallas de la propia cuenta (sin mockup)
+| Pantalla | Qué hace |
+|---|---|
+| P21 Crear cuenta | Desde P01. Perfil (Operador, Encargado, Gerente), descripción (3 a 40 caracteres, sin nombres reales), PIN y su confirmación. Muestra el ID asignado en un diálogo. |
+| P22 Recuperar PIN | Desde P01. Pide el ID y muestra siempre el mismo aviso. |
+| P23 Mi perfil | Ícono de persona en la barra superior. Datos de la cuenta, cambio de descripción y acceso a P24. |
+| P24 Cambiar PIN | PIN actual (o temporal), nuevo y confirmación. Obligatoria tras ingresar con PIN temporal. |
+
+- El login muestra bajo el ID "Tu cuenta espera la aprobación del Administrador" (`CUENTA_PENDIENTE`) o "Tu cuenta está desactivada" (`CUENTA_INACTIVA`).
+
 ### Modificación de perfil
 - Cambiar la etiqueta visible.
 - Cambiar el PIN: pide el PIN actual, el nuevo y su confirmación. El nuevo debe ser distinto del actual.

@@ -69,7 +69,7 @@ class UsuarioServicioTest {
                 usuario("OP-001", Perfil.OPERADOR, EstadoUsuario.ACTIVO, "111111"),
                 usuario("OP-002", Perfil.OPERADOR, EstadoUsuario.ACTIVO, "111111")));
 
-        UsuarioDto creado = servicio.registrar(new Solicitudes.Registro(Perfil.OPERADOR, " Nuevo ", "654321", "654321"));
+        UsuarioDto creado = servicio.registrar(new Solicitudes.Registro(Perfil.OPERADOR, " Nuevo ", "482915", "482915"));
 
         assertEquals("OP-003", creado.id());
         assertEquals("Nuevo", creado.etiqueta());
@@ -79,16 +79,16 @@ class UsuarioServicioTest {
     @Test
     void registroNoGuardaElPinEnTextoPlano() {
         when(usuarios.findByIdStartingWith("EB-")).thenReturn(List.of());
-        servicio.registrar(new Solicitudes.Registro(Perfil.ENCARGADO_BODEGA, "Nuevo", "654321", "654321"));
+        servicio.registrar(new Solicitudes.Registro(Perfil.ENCARGADO_BODEGA, "Nuevo", "482915", "482915"));
 
         verify(usuarios).save(org.mockito.ArgumentMatchers.argThat(u ->
-                !u.getPinHash().contains("654321") && codificador.matches("654321", u.getPinHash())));
+                !u.getPinHash().contains("482915") && codificador.matches("482915", u.getPinHash())));
     }
 
     @Test
     void registroRechazaElPerfilAdministrador() {
         var error = assertThrows(DatosInvalidosException.class, () ->
-                servicio.registrar(new Solicitudes.Registro(Perfil.ADMINISTRADOR, "Nuevo", "654321", "654321")));
+                servicio.registrar(new Solicitudes.Registro(Perfil.ADMINISTRADOR, "Nuevo", "482915", "482915")));
         assertEquals("PERFIL_NO_PERMITIDO", error.getCodigo());
     }
 
@@ -124,7 +124,7 @@ class UsuarioServicioTest {
     void cambioDePinExigeElPinActual() {
         Usuario op = usuario("OP-001", Perfil.OPERADOR, EstadoUsuario.ACTIVO, "123456");
         var error = assertThrows(NoAutenticadoException.class, () ->
-                servicio.cambiarPin(op, new Solicitudes.CambioPin("999999", "222222", "222222")));
+                servicio.cambiarPin(op, new Solicitudes.CambioPin("999999", "590374", "590374")));
         assertEquals("PIN_INCORRECTO", error.getCodigo());
     }
 
@@ -141,10 +141,10 @@ class UsuarioServicioTest {
         Usuario op = usuario("OP-001", Perfil.OPERADOR, EstadoUsuario.ACTIVO, "123456");
         op.setDebeCambiarPin(true);
 
-        servicio.cambiarPin(op, new Solicitudes.CambioPin("123456", "222222", "222222"));
+        servicio.cambiarPin(op, new Solicitudes.CambioPin("123456", "590374", "590374"));
 
         assertFalse(op.isDebeCambiarPin());
-        assertTrue(codificador.matches("222222", op.getPinHash()));
+        assertTrue(codificador.matches("590374", op.getPinHash()));
     }
 
     // ---------- Administración ----------
@@ -218,5 +218,32 @@ class UsuarioServicioTest {
         assertTrue(op.isDebeCambiarPin());
         assertFalse(op.isSolicitaRestablecimiento());
         verify(sesiones).deleteByUsuarioId("OP-001");
+    }
+
+    // ---------- PIN débil ----------
+
+    @Test
+    void reconoceLosPinDebiles() {
+        for (String debil : new String[]{"111111", "123456", "654321", "000000", "456789"}) {
+            assertTrue(UsuarioServicio.esPinDebil(debil), debil);
+        }
+        for (String seguro : new String[]{"482915", "120934", "112233"}) {
+            assertFalse(UsuarioServicio.esPinDebil(seguro), seguro);
+        }
+    }
+
+    @Test
+    void registroRechazaUnPinDebil() {
+        var error = assertThrows(DatosInvalidosException.class, () ->
+                servicio.registrar(new Solicitudes.Registro(Perfil.OPERADOR, "Nuevo", "111111", "111111")));
+        assertEquals("PIN_DEBIL", error.getCodigo());
+    }
+
+    @Test
+    void cambioDePinRechazaUnPinDebil() {
+        Usuario op = usuario("OP-001", Perfil.OPERADOR, EstadoUsuario.ACTIVO, "590374");
+        var error = assertThrows(DatosInvalidosException.class, () ->
+                servicio.cambiarPin(op, new Solicitudes.CambioPin("590374", "123456", "123456")));
+        assertEquals("PIN_DEBIL", error.getCodigo());
     }
 }

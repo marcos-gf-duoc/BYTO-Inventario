@@ -81,13 +81,13 @@ class UsuariosApiTest {
     @Test
     void registroCreaUnaCuentaPendienteQueNoPuedeIngresar() throws Exception {
         mvc.perform(post("/api/v1/usuarios/registro").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"perfil\":\"GERENTE\",\"etiqueta\":\"Gerente Norte\",\"pin\":\"777777\",\"pinConfirmacion\":\"777777\"}"))
+                        .content("{\"perfil\":\"GERENTE\",\"etiqueta\":\"Gerente Norte\",\"pin\":\"481526\",\"pinConfirmacion\":\"481526\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value("GE-002"))
                 .andExpect(jsonPath("$.estado").value("PENDIENTE"));
 
         mvc.perform(post("/api/v1/sesion").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"usuarioId\":\"GE-002\",\"pin\":\"777777\"}"))
+                        .content("{\"usuarioId\":\"GE-002\",\"pin\":\"481526\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.codigo").value("CUENTA_PENDIENTE"));
     }
