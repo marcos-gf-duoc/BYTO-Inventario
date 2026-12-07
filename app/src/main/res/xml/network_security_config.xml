@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Desde Android 9 (API 28) la app bloquea por defecto el tráfico http:// sin cifrar.
+    Nuestro backend de desarrollo corre en el PC con http://, así que lo permitimos SOLO para
+    estas direcciones locales. Cualquier otro sitio (por ejemplo, la API externa) sigue
+    obligado a usar https://.
+
+    Es más seguro que android:usesCleartextTraffic="true", que permitiría http:// hacia
+    cualquier servidor.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- 10.0.2.2 es, para el emulador, el "localhost" del PC donde corre. -->
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <domain includeSubdomains="false">localhost</domain>
+        <!--
+            Para probar en un celular físico, agrega aquí la IP local del PC (ver ipconfig),
+            por ejemplo: <domain includeSubdomains="false">192.168.1.50</domain>
+        -->
+    </domain-config>
+</network-security-config>

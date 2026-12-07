@@ -62,6 +62,10 @@ dependencies {
     // ML Kit con el modelo incluido en la app: lee los códigos sin conexión ni Google Play.
     // (El lector detecta todos los formatos; la app solo acepta EAN-13.)
     implementation(libs.mlkit.barcode.scanning)
+    // Retrofit: cliente HTTP para el backend propio (Spring Boot) y la API externa.
+    // converter-gson transforma el JSON de las respuestas en clases de Kotlin, y al revés.
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
