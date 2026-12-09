@@ -6,7 +6,7 @@ App móvil de gestión de inventario multitienda para Android, con **backend pro
 
 | | |
 |---|---|
-| **APK firmado** | [`release/BYTO-v2.0-release.apk`](release/BYTO-v2.0-release.apk) (versión 2.0) |
+| **APK firmado** | [`release/BYTO-v2.1-release.apk`](release/BYTO-v2.1-release.apk) (versión 2.1) |
 | **Almacén de firma (.jks)** | [`keystore/byto-release.jks`](keystore/byto-release.jks) — ver [Firma del APK](#firma-del-apk) |
 | **Pruebas unitarias** | 258 en la app (cobertura **93,1 %** de líneas) + 65 en el backend |
 | **Documentación técnica** | [`docs/decisiones_ET.md`](docs/decisiones_ET.md) · [`docs/arquitectura_API.md`](docs/arquitectura_API.md) · [`docs/plan_ET.md`](docs/plan_ET.md) |
@@ -68,7 +68,7 @@ Inventario por ubicación con búsqueda y filtros · detalle de producto · bús
 | Formularios validados | Error por campo con ícono y texto en todos los formularios; reglas en `domain/` (app) y en los servicios (backend) |
 | Animaciones | Transiciones entre pantallas, mensajes de error, listas, stock resultante, confirmaciones, tarjetas y avisos |
 | Pruebas unitarias ≥ 80 % | 93,1 % de líneas con JUnit, MockK, kotlinx-coroutines-test y Robolectric (JaCoCo) |
-| APK firmado | `release/BYTO-v2.0-release.apk`, firmado con `keystore/byto-release.jks` |
+| APK firmado | `release/BYTO-v2.1-release.apk`, firmado con `keystore/byto-release.jks` |
 
 ---
 
@@ -135,8 +135,10 @@ app/src/main/java/com/byto/inventario
 backend/
 ├── usuarios/      com.byto.ms.usuarios: modelo, repositorio, servicio, controlador, excepcion, dto, config
 └── inventario/    com.byto.ms.inventario: ídem + regla (ReglaMovimiento) y seguridad (Permisos, ClienteUsuarios)
-release/           APK firmado
+release/           APK firmado y backend empaquetado (release/backend/*.jar)
 keystore/          Almacén de firma (.jks)
+iniciar_demo.cmd   Prepara la demostración: backend, comunicación entre servicios y adb reverse
+empaquetar_backend.cmd  Regenera los .jar del backend (corre antes sus pruebas)
 docs/              Decisiones, arquitectura, plan, capturas y anexos
 ```
 
@@ -187,7 +189,7 @@ Errores en todos los endpoints: `{ "codigo": "STOCK_INSUFICIENTE", "mensaje": "�
 
 ### Requisitos
 - **Android Studio** reciente (compatible con Android Gradle Plugin 9.4) y un emulador o teléfono con **Android 8.0 (API 26)** o superior.
-- **Java 21** (JDK) para el backend. El wrapper de Maven (`mvnw`) descarga Maven solo. La primera vez se necesita internet para descargar las dependencias.
+- **Java 21** (JDK) para el backend. El wrapper de Maven (`mvnw`) descarga Maven solo; la primera vez necesita internet. **Sin internet**, el backend se ejecuta desde los `.jar` de `release/backend/`, que solo necesitan Java.
 
 ### 1. Clonar
 ```bash
@@ -198,11 +200,13 @@ git clone https://github.com/marcos-gf-duoc/BYTO-Inventario.git
 
 **Forma rápida (Windows):** con el teléfono conectado por USB (depuración USB activa), hacer doble clic en **`iniciar_demo.cmd`** en la raíz del proyecto. El script:
 1. revisa que haya Java 21 o superior;
-2. enciende `usuarios` (8081) e `inventario` (8082), cada uno en su ventana, y espera a que respondan (si ya estaban encendidos, no los repite);
+2. enciende `usuarios` (8081) e `inventario` (8082), cada uno en su ventana, y espera a que respondan (si ya estaban encendidos, no los repite). **Con internet** los enciende desde el código fuente (`mvnw`), así reflejan cualquier cambio; **sin internet**, desde los `.jar` de `release/backend/`. Para elegir el modo: `.\iniciar_demo.cmd fuente` o `.\iniciar_demo.cmd jar`;
 3. comprueba que inventario se comunica con usuarios;
 4. redirige los puertos 8081 y 8082 en cada teléfono o emulador conectado (`adb reverse`) y comprueba que quedaron activos.
 
 Cada paso imprime `[OK]` o `[ERROR]` con lo que hay que revisar. Las ventanas de los microservicios deben quedar abiertas durante la demostración.
+
+**Backend empaquetado:** `release/backend/usuarios.jar` e `inventario.jar` son los microservicios con todas sus dependencias. Se ejecutan con `java -jar` desde la carpeta de cada microservicio (ahí crean su base H2). Después de cambiar el código del backend, regenerarlos con **`empaquetar_backend.cmd`** (corre antes las pruebas) y hacer commit.
 
 **Forma manual:** en dos terminales (primero usuarios, después inventario):
 ```bash
@@ -243,7 +247,7 @@ Los PIN son ficticios y **no se publican aquí**: se escriben solo en la carga i
 Síntoma típico: el login funciona y después aparece **"Sin conexión"**. Significa que la app llegó a usuarios (8081) pero no a inventario (8082). P16 muestra cuál servicio no respondió.
 
 - [ ] Java 21 o superior (`java -version`; si existe `JAVA_HOME`, debe apuntar a ese JDK).
-- [ ] Internet la primera vez (Maven descarga las dependencias) y los puertos 8081 y 8082 libres.
+- [ ] Los puertos 8081 y 8082 libres. Internet no es obligatorio: sin él, el script usa los `.jar` (para una modificación en vivo del backend, usar el modo fuente o regenerar los `.jar`).
 - [ ] Los **dos** microservicios encendidos y sus ventanas abiertas.
 - [ ] Teléfono conectado por USB, con la depuración USB **autorizada** en su pantalla.
 - [ ] **Un solo dispositivo** o, si hay varios, ejecutar `iniciar_demo.cmd`, que redirige los puertos en todos.
@@ -276,7 +280,7 @@ cd backend/inventario && mvnw.cmd test   # 29 pruebas del microservicio de inven
 
 | Pieza | Ubicación |
 |---|---|
-| APK firmado | `release/BYTO-v2.0-release.apk` |
+| APK firmado | `release/BYTO-v2.1-release.apk` |
 | Almacén de firma | `keystore/byto-release.jks` (PKCS12, alias `byto`, RSA 4096) |
 | Configuración | `signingConfigs` en `app/build.gradle.kts` y reglas de R8 en `app/src/main/keepRules/rules.keep` |
 | Contraseñas | `keystore.properties` en la raíz — **no se sube** (plantilla: `keystore.properties.ejemplo`) |

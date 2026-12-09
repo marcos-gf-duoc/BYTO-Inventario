@@ -38,9 +38,10 @@ android {
         applicationId = "com.byto.inventario"
         minSdk = 26
         targetSdk = 37
-        // EFT: segunda versión publicada del MVP (la E2 fue la 1.0).
-        versionCode = 2
-        versionName = "2.0"
+        // EFT: la E2 fue la 1.0 y la primera entrega del EFT, la 2.0. La 2.1 agrega el
+        // diagnóstico de conexión de P16 (entrega aplazada). Instala encima de la 2.0.
+        versionCode = 3
+        versionName = "2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
