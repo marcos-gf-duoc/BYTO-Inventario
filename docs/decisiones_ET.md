@@ -107,6 +107,12 @@ Se agregan al conjunto de E2 (los PIN ficticios se escriben solo en la carga ini
 - El interruptor oculto de la demo (mantener presionado el título en P01 o P16) sigue disponible: fuerza el modo sin conexión sin apagar el backend.
 - Los feriados se guardan aparte del inventario: no se mezclan con los datos del backend.
 
+## Diagnóstico de "Sin conexión" (fase 11)
+- La app usa `127.0.0.1` + `adb reverse` (ver arriba). Si falta un microservicio o un puerto, el login (8081) puede funcionar y el inventario (8082) no: la app muestra P16.
+- Para diagnosticar sin Logcat, cada cliente Retrofit propio tiene un interceptor (`VigilanteConexion`) que anota en `RegistroFallasConexion` qué servicio no respondió, o si inventario respondió 503 porque no alcanza a usuarios. P16 lo muestra en texto. Se hizo en el cliente HTTP (un solo lugar) y no en cada repositorio, para no repetir código. La API externa no se vigila: tiene respaldo en Room.
+- Con el corte simulado de la demostración (interruptor oculto) no se muestra el detalle, porque no hubo una falla real.
+- `iniciar_demo.cmd` prepara el computador de la demostración en un solo paso. La tarea de Gradle `redirigirPuertosBackend` solo avisa y no detiene la compilación, porque las pruebas unitarias no necesitan el backend.
+
 ## API externa: feriados de Chile
 - Servicio: Nager.Date, `GET https://date.nager.at/api/v3/PublicHolidays/{año}/CL`. Pública, sin clave.
 - Uso: tarjeta "Próximo feriado" en el inicio del Encargado y del Gerente, con los días que faltan y el aviso "Planifica la reposición antes del feriado".

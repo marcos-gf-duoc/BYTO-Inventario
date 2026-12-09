@@ -114,3 +114,10 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` listo · `[?]` falta una dec
 - [x] 10.1 Guía de defensa siguiendo el guion de la pauta: `docs/guia_defensa/GUIA_DEFENSA.md` (local, ignorada por git porque contiene los PIN de demostración)
 - [x] 10.2 Ejercicios de práctica (sección 7 de la guía); las recetas 7.1, 7.2 y 7.3 se verificaron compilando
 - [x] 10.3 Reparto de temas entre los integrantes (sección 8 de la guía)
+
+### Fase 11 · Ejecución en el computador del instituto (entrega aplazada)
+En el entorno de pruebas del instituto, la app iniciaba sesión y luego mostraba solo "Sin conexión". Se reprodujo (2026-12-09): ocurre cuando el puerto 8082 (inventario) no llega al computador, porque el microservicio no está encendido o porque falta `adb reverse tcp:8082`. El código de la app y del backend funcionaba bien con los dos puertos disponibles.
+- [x] 11.1 P16 muestra qué microservicio no respondió (`VigilanteConexion` en el cliente HTTP + `RegistroFallasConexion`), con pruebas
+- [x] 11.2 La tarea `redirigirPuertosBackend` revisa que el backend esté encendido, redirige los puertos en cada dispositivo (`adb -s`) y comprueba que quedaron activos
+- [x] 11.3 Script `iniciar_demo.cmd` (Java, microservicios, comunicación entre ellos y `adb reverse`) y lista de revisión en el README
+- [x] 11.4 Verificación en un teléfono físico (Android 16): 258 pruebas unitarias (93,1 % de líneas, 76,2 % de ramas), 11 instrumentadas y 65 del backend sin fallas; recorrido con los 4 roles y reproducción de la falla

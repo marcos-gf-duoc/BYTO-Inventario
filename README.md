@@ -8,7 +8,7 @@ App móvil de gestión de inventario multitienda para Android, con **backend pro
 |---|---|
 | **APK firmado** | [`release/BYTO-v2.0-release.apk`](release/BYTO-v2.0-release.apk) (versión 2.0) |
 | **Almacén de firma (.jks)** | [`keystore/byto-release.jks`](keystore/byto-release.jks) — ver [Firma del APK](#firma-del-apk) |
-| **Pruebas unitarias** | 247 en la app (cobertura **93,1 %** de líneas) + 65 en el backend |
+| **Pruebas unitarias** | 258 en la app (cobertura **93,1 %** de líneas) + 65 en el backend |
 | **Documentación técnica** | [`docs/decisiones_ET.md`](docs/decisiones_ET.md) · [`docs/arquitectura_API.md`](docs/arquitectura_API.md) · [`docs/plan_ET.md`](docs/plan_ET.md) |
 
 ---
@@ -194,8 +194,17 @@ Errores en todos los endpoints: `{ "codigo": "STOCK_INSUFICIENTE", "mensaje": "�
 git clone https://github.com/marcos-gf-duoc/BYTO-Inventario.git
 ```
 
-### 2. Encender el backend (primero usuarios, después inventario)
-En dos terminales:
+### 2. Encender el backend y conectar el teléfono
+
+**Forma rápida (Windows):** con el teléfono conectado por USB (depuración USB activa), hacer doble clic en **`iniciar_demo.cmd`** en la raíz del proyecto. El script:
+1. revisa que haya Java 21 o superior;
+2. enciende `usuarios` (8081) e `inventario` (8082), cada uno en su ventana, y espera a que respondan (si ya estaban encendidos, no los repite);
+3. comprueba que inventario se comunica con usuarios;
+4. redirige los puertos 8081 y 8082 en cada teléfono o emulador conectado (`adb reverse`) y comprueba que quedaron activos.
+
+Cada paso imprime `[OK]` o `[ERROR]` con lo que hay que revisar. Las ventanas de los microservicios deben quedar abiertas durante la demostración.
+
+**Forma manual:** en dos terminales (primero usuarios, después inventario):
 ```bash
 cd backend/usuarios
 mvnw.cmd spring-boot:run        # Windows  (./mvnw spring-boot:run en macOS/Linux) → puerto 8081
@@ -212,7 +221,7 @@ También se pueden abrir en IntelliJ IDEA y ejecutar `UsuariosApplication` e `In
 1. Abrir la carpeta del proyecto en Android Studio y esperar la sincronización de Gradle.
 2. Encender el emulador (o conectar el teléfono por USB) y presionar **Run › Run 'app'**.
 
-**Conexión app ↔ backend:** Android 17 impide que las apps se conecten a la red local sin un permiso especial, así que la app usa `127.0.0.1:8081/8082` y **`adb reverse`** lleva esos puertos al computador. La tarea de Gradle `redirigirPuertosBackend` lo hace sola en cada compilación. Si se instala el APK por otro medio, ejecutar una vez:
+**Conexión app ↔ backend:** Android 17 impide que las apps se conecten a la red local sin un permiso especial, así que la app usa `127.0.0.1:8081/8082` y **`adb reverse`** lleva esos puertos al computador. La tarea de Gradle `redirigirPuertosBackend` lo hace sola en cada compilación, en cada dispositivo conectado, y avisa (`BYTO: …`) si un microservicio no está encendido o un puerto no quedó redirigido. Si se instala el APK por otro medio, ejecutar `iniciar_demo.cmd` o, a mano:
 ```bash
 adb reverse tcp:8081 tcp:8081
 adb reverse tcp:8082 tcp:8082
@@ -230,6 +239,17 @@ adb reverse tcp:8082 tcp:8082
 
 Los PIN son ficticios y **no se publican aquí**: se escriben solo en la carga inicial del backend (`DatosIniciales.java`), se guardan como hash BCrypt y están en la guía de demostración.
 
+### Lista de revisión en un computador nuevo (por ejemplo, el del instituto)
+Síntoma típico: el login funciona y después aparece **"Sin conexión"**. Significa que la app llegó a usuarios (8081) pero no a inventario (8082). P16 muestra cuál servicio no respondió.
+
+- [ ] Java 21 o superior (`java -version`; si existe `JAVA_HOME`, debe apuntar a ese JDK).
+- [ ] Internet la primera vez (Maven descarga las dependencias) y los puertos 8081 y 8082 libres.
+- [ ] Los **dos** microservicios encendidos y sus ventanas abiertas.
+- [ ] Teléfono conectado por USB, con la depuración USB **autorizada** en su pantalla.
+- [ ] **Un solo dispositivo** o, si hay varios, ejecutar `iniciar_demo.cmd`, que redirige los puertos en todos.
+- [ ] Puertos redirigidos: `adb reverse --list` muestra `tcp:8081` y `tcp:8082`. Se pierden al desconectar el cable o reiniciar adb: volver a ejecutar `iniciar_demo.cmd`.
+- [ ] En Android Studio, al compilar, revisar los mensajes que empiezan con `BYTO:` (avisan si falta un microservicio o un puerto).
+
 ### Otras demostraciones
 - **Escáner (P17):** abrir `docs/anexos/codigos_prueba_EAN13.html` en el navegador y escanear un código desde *Buscar por código › Escanear con cámara* (en el emulador, cámara trasera = *Webcam0*).
 - **Sin conexión:** apagar el microservicio de inventario: las pantallas muestran la copia local con un aviso. O mantener presionado el título "BYTO" en el login (interruptor de demostración).
@@ -240,13 +260,13 @@ Los PIN son ficticios y **no se publican aquí**: se escriben solo en la carga i
 ## Pruebas
 
 ```bash
-gradlew testDebugUnitTest            # 247 pruebas unitarias de la app (JVM, segundos)
+gradlew testDebugUnitTest            # 258 pruebas unitarias de la app (JVM, segundos)
 gradlew jacocoTestReport             # pruebas + reporte de cobertura
 gradlew connectedDebugAndroidTest    # 11 pruebas instrumentadas (con un emulador encendido)
 cd backend/usuarios   && mvnw.cmd test   # 36 pruebas del microservicio de usuarios
 cd backend/inventario && mvnw.cmd test   # 29 pruebas del microservicio de inventario
 ```
-- Reporte de cobertura: `app/build/reports/jacoco/jacocoTestReport/html/index.html` — **93,1 % de líneas y 75,9 % de ramas** de la lógica (ViewModels, repositorios y `domain/`; se excluyen las funciones que solo dibujan).
+- Reporte de cobertura: `app/build/reports/jacoco/jacocoTestReport/html/index.html` — **93,1 % de líneas y 76,2 % de ramas** de la lógica (ViewModels, repositorios y `domain/`; se excluyen las funciones que solo dibujan).
 - Herramientas: JUnit 4, **MockK** (dobles de los repositorios), kotlinx-coroutines-test y **Robolectric** (Room en la JVM). En el backend: JUnit 5, Mockito y MockMvc.
 - Desde Android Studio: clic derecho sobre `app/src/test` › **Run 'Tests in…' with Coverage**.
 

@@ -99,6 +99,10 @@
     <!-- P16 Sin conexión -->
     <string name="sin_conexion_mensaje">BYTO necesita conexión a internet para mostrar datos actualizados.</string>
     <string name="sin_conexion_reintentar">Reintentar</string>
+    <string name="sin_conexion_falla_usuarios">No responde el servicio de usuarios (puerto 8081).</string>
+    <string name="sin_conexion_falla_inventario">No responde el servicio de inventario (puerto 8082).</string>
+    <string name="sin_conexion_falla_inventario_sin_usuarios">El servicio de inventario (puerto 8082) responde, pero no logra comunicarse con el de usuarios (puerto 8081).</string>
+    <string name="sin_conexion_sugerencia">Revisa que los dos microservicios estén encendidos en el computador y que el teléfono esté conectado por USB con los puertos redirigidos (adb reverse). El script iniciar_demo.cmd hace ambas cosas.</string>
 
     <!-- Inicios (P03, P04, P05) -->
     <string name="inicio_saludo">Hola, %1$s</string>

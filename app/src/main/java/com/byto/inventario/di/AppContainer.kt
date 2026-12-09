@@ -13,7 +13,9 @@ import com.byto.inventario.data.repository.FeriadosRepository
 import com.byto.inventario.data.repository.CuentasRepository
 import com.byto.inventario.data.remote.RemoteInventarioRepository
 import com.byto.inventario.data.remote.TokenSesion
+import com.byto.inventario.data.repository.DiagnosticoConexion
 import com.byto.inventario.data.repository.InventarioConCopiaLocal
+import com.byto.inventario.data.repository.RegistroFallasConexion
 import com.byto.inventario.data.repository.OrigenDatos
 import com.byto.inventario.data.repository.SimuladorConexion
 import com.byto.inventario.dispositivo.EscritorArchivos
@@ -37,7 +39,12 @@ class AppContainer(context: Context) {
     /** Token de la sesión, solo en memoria. Lo comparten el repositorio remoto y el cliente HTTP. */
     private val tokenSesion = TokenSesion()
 
-    private val clientes = ClientesHttp(tokenSesion, BuildConfig.URL_USUARIOS, BuildConfig.URL_INVENTARIO, BuildConfig.URL_FERIADOS)
+    /** Última falla de conexión con los microservicios (la anota el cliente HTTP, la muestra P16). */
+    private val registroFallas = RegistroFallasConexion()
+
+    private val clientes = ClientesHttp(
+        tokenSesion, BuildConfig.URL_USUARIOS, BuildConfig.URL_INVENTARIO, BuildConfig.URL_FERIADOS, registroFallas
+    )
 
     /** Almacenamiento externo: los microservicios. */
     private val repositorioRemoto = RemoteInventarioRepository(clientes.usuarios, clientes.inventario, tokenSesion)
@@ -65,6 +72,9 @@ class AppContainer(context: Context) {
 
     /** El mismo repositorio, visto como interruptor oculto "sin conexión" (P01 y P16). */
     val simuladorConexion: SimuladorConexion = repositorio
+
+    /** Solo lectura de la última falla de conexión, para P16. */
+    val diagnosticoConexion: DiagnosticoConexion = registroFallas
 
     /** El mismo repositorio, visto como "¿estoy mostrando la copia local?". */
     val origenDatos: OrigenDatos = repositorio
