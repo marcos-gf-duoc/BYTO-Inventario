@@ -124,4 +124,4 @@ En el entorno de pruebas del instituto, la app iniciaba sesión y luego mostraba
 - [x] 11.5 APK firmado regenerado con estos cambios como versión 2.1 (`release/BYTO-v2.1-release.apk`, código 3, mismo certificado `.jks`) y probado en el teléfono con los 4 roles y la nueva P16 (compilado con R8)
 - [x] 11.6 Backend sin internet: `.jar` en `release/backend/` (`empaquetar_backend.cmd`) y modo automático fuente/jar en `iniciar_demo.cmd`; probado sin internet (proxy inexistente), arranque en ~20 s
 - [x] 11.7 Pendientes menores: casillas y notas desactualizadas de este plan, versión 2.1 (código 3; se instala encima de la 2.0)
-- [x] 11.8 Documentación: README, decisiones y guía de defensa (local) actualizados con el diagnóstico, los scripts y el modo jar
+- [x] 11.8 Documentación: README, decisiones, guía de defensa (local) y presentación Hito 3 (cifra de pruebas y notas de la demo) actualizados con el diagnóstico, los scripts y el modo jar
