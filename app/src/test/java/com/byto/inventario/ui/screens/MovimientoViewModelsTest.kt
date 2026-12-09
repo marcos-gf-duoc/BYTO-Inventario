@@ -19,6 +19,9 @@ import com.byto.inventario.ui.screens.movimiento.ConfirmacionViewModel
 import com.byto.inventario.ui.screens.movimiento.MotivoAjuste
 import com.byto.inventario.ui.screens.movimiento.RegistrarMovimientoViewModel
 import com.byto.inventario.ui.screens.sinconexion.SinConexionViewModel
+import com.byto.inventario.data.repository.FallaConexion
+import com.byto.inventario.data.repository.RegistroFallasConexion
+import com.byto.inventario.data.repository.ServicioBackend
 import com.byto.inventario.ui.sesionDe
 import io.mockk.coEvery
 import io.mockk.every
@@ -27,7 +30,6 @@ import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -233,10 +235,19 @@ class MovimientoViewModelsTest {
     @Test
     fun elInterruptorOcultoCambiaLaConexionSimulada() {
         val simulador = object : SimuladorConexion { override var sinConexion = false }
-        val vm = SinConexionViewModel(simulador)
+        val vm = SinConexionViewModel(simulador, RegistroFallasConexion())
         vm.alternarConexionSimulada()
         assertTrue(simulador.sinConexion)
         assertTrue(vm.conexionSimuladaCortada.value)
-        assertNotNull(vm)
+        assertNull(vm.falla)
+    }
+
+    @Test
+    fun p16MuestraQueServicioNoResponde() {
+        val simulador = object : SimuladorConexion { override var sinConexion = false }
+        val registro = RegistroFallasConexion()
+        registro.registrar(ServicioBackend.INVENTARIO, codigoHttp = null)
+        val vm = SinConexionViewModel(simulador, registro)
+        assertEquals(FallaConexion.INVENTARIO_NO_RESPONDE, vm.falla)
     }
 }

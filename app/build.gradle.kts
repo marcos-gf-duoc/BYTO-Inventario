@@ -1,3 +1,6 @@
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.util.Properties
 
 /** Lee un archivo .properties de la raíz del proyecto (vacío si no existe). */
@@ -35,9 +38,10 @@ android {
         applicationId = "com.byto.inventario"
         minSdk = 26
         targetSdk = 37
-        // EFT: segunda versión publicada del MVP (la E2 fue la 1.0).
-        versionCode = 2
-        versionName = "2.0"
+        // EFT: la E2 fue la 1.0 y la primera entrega del EFT, la 2.0. La 2.1 agrega el
+        // diagnóstico de conexión de P16 (entrega aplazada). Instala encima de la 2.0.
+        versionCode = 3
+        versionName = "2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -204,24 +208,78 @@ tasks.register<JacocoReport>("jacocoTestReport") {
 // ---------- Conexión con el backend local ----------
 
 /**
- * Ejecuta "adb reverse tcp:8081 tcp:8081" (y 8082): el emulador o el teléfono conectado por USB
- * envía lo que llega a su 127.0.0.1:8081 al puerto 8081 del computador, donde corre el backend.
+ * Prepara la conexión del teléfono con el backend antes de cada compilación (también con "Run"):
  *
- * Corre antes de cada compilación (también con "Run" en Android Studio). Si no hay un
- * dispositivo conectado, solo avisa y la compilación sigue.
+ * 1. Revisa que los dos microservicios estén encendidos en este computador (8081 y 8082).
+ * 2. Ejecuta "adb reverse tcp:8081 tcp:8081" (y 8082) en CADA teléfono o emulador conectado:
+ *    lo que llega a su 127.0.0.1:8081 se envía al puerto 8081 del computador. Se usa "-s <serie>"
+ *    porque, sin él, adb falla si hay más de un dispositivo conectado.
+ * 3. Comprueba con "adb reverse --list" que los dos puertos quedaron redirigidos.
+ *
+ * Si algo falta, avisa con un mensaje "BYTO:" en la salida de la compilación, pero no la
+ * detiene: las pruebas unitarias no necesitan el backend ni un teléfono.
+ * Sin estos dos puertos la app inicia sesión (8081) y luego muestra "Sin conexión" (8082).
  */
 val redirigirPuertosBackend = tasks.register("redirigirPuertosBackend") {
     group = "byto"
-    description = "Redirige los puertos 8081 y 8082 del dispositivo al backend del computador (adb reverse)."
+    description = "Revisa el backend y redirige los puertos 8081 y 8082 de cada dispositivo conectado (adb reverse)."
     val adb = androidComponents.sdkComponents.adb
     doLast {
-        for (puerto in listOf(8081, 8082)) {
-            val proceso = ProcessBuilder(adb.get().asFile.absolutePath, "reverse", "tcp:$puerto", "tcp:$puerto")
+        val puertos = mapOf(8081 to "usuarios", 8082 to "inventario")
+
+        /** Ejecuta adb con los argumentos dados y devuelve su código de salida y su texto. */
+        fun ejecutarAdb(vararg argumentos: String): Pair<Int, String> = try {
+            val proceso = ProcessBuilder(adb.get().asFile.absolutePath, *argumentos)
                 .redirectErrorStream(true)
                 .start()
             val salida = proceso.inputStream.bufferedReader().readText().trim()
-            if (proceso.waitFor() != 0) {
-                logger.warn("adb reverse $puerto no se aplicó (¿hay un dispositivo conectado?): $salida")
+            proceso.waitFor() to salida
+        } catch (e: IOException) {
+            -1 to (e.message ?: "adb no se pudo ejecutar")
+        }
+
+        // 1. ¿Responde algo en cada puerto de este computador? (medio segundo como máximo)
+        for ((puerto, nombre) in puertos) {
+            val encendido = try {
+                Socket().use { it.connect(InetSocketAddress("127.0.0.1", puerto), 500) }
+                true
+            } catch (e: IOException) {
+                false
+            }
+            if (!encendido) {
+                logger.warn("BYTO: el microservicio de $nombre (puerto $puerto) NO está encendido en este computador. " +
+                    "La app mostrará \"Sin conexión\". Enciéndelo o usa iniciar_demo.cmd.")
+            }
+        }
+
+        // 2. Dispositivos conectados. "adb devices" lista una línea "<serie>\t<estado>" por cada uno.
+        val (codigo, lista) = ejecutarAdb("devices")
+        if (codigo != 0) {
+            logger.warn("BYTO: no se pudo ejecutar adb ($lista). No se redirigieron los puertos.")
+            return@doLast
+        }
+        val filas = lista.lines().drop(1).map { it.trim().split(Regex("\\s+")) }.filter { it.size >= 2 }
+        for (fila in filas.filter { it[1] == "unauthorized" }) {
+            logger.warn("BYTO: el dispositivo ${fila[0]} no autorizó la depuración USB: acepta el aviso en su pantalla.")
+        }
+        val series = filas.filter { it[1] == "device" }.map { it[0] }
+        if (series.isEmpty()) {
+            logger.warn("BYTO: no hay ningún teléfono o emulador conectado. No se redirigieron los puertos.")
+            return@doLast
+        }
+
+        // 3. Redirigir y comprobar en cada dispositivo.
+        for (serie in series) {
+            for (puerto in puertos.keys) {
+                ejecutarAdb("-s", serie, "reverse", "tcp:$puerto", "tcp:$puerto")
+            }
+            val activas = ejecutarAdb("-s", serie, "reverse", "--list").second
+            val faltan = puertos.keys.filter { "tcp:$it tcp:$it" !in activas }
+            if (faltan.isEmpty()) {
+                logger.lifecycle("BYTO: puertos 8081 y 8082 redirigidos en el dispositivo $serie.")
+            } else {
+                logger.warn("BYTO: en el dispositivo $serie NO quedaron redirigidos los puertos $faltan. " +
+                    "Ejecuta: adb -s $serie reverse tcp:<puerto> tcp:<puerto>")
             }
         }
     }

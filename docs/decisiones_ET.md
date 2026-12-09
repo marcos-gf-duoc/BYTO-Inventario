@@ -107,6 +107,14 @@ Se agregan al conjunto de E2 (los PIN ficticios se escriben solo en la carga ini
 - El interruptor oculto de la demo (mantener presionado el título en P01 o P16) sigue disponible: fuerza el modo sin conexión sin apagar el backend.
 - Los feriados se guardan aparte del inventario: no se mezclan con los datos del backend.
 
+## Diagnóstico de "Sin conexión" (fase 11)
+- La app usa `127.0.0.1` + `adb reverse` (ver arriba). Si falta un microservicio o un puerto, el login (8081) puede funcionar y el inventario (8082) no: la app muestra P16.
+- Para diagnosticar sin Logcat, cada cliente Retrofit propio tiene un interceptor (`VigilanteConexion`) que anota en `RegistroFallasConexion` qué servicio no respondió, o si inventario respondió 503 porque no alcanza a usuarios. P16 lo muestra en texto. Se hizo en el cliente HTTP (un solo lugar) y no en cada repositorio, para no repetir código. La API externa no se vigila: tiene respaldo en Room.
+- Con el corte simulado de la demostración (interruptor oculto) no se muestra el detalle, porque no hubo una falla real.
+- **Backend sin internet:** los dos microservicios se guardan empaquetados en `release/backend/*.jar` (unos 55 MB cada uno; se aceptó el aumento de tamaño del repositorio para que un clon nuevo funcione sin internet). `iniciar_demo.cmd` usa el código fuente si alcanza el repositorio de Maven (así se ven los cambios en vivo) y los `.jar` si no; se puede forzar con `fuente` o `jar`. `empaquetar_backend.cmd` los regenera y corre antes las pruebas.
+- Las revisiones locales del script usan `curl --noproxy "*"` (en redes con proxy, `127.0.0.1` iría al proxy) y `.\mvnw.cmd` (equipos con la política `NoDefaultCurrentDirectoryInExePath`).
+- `iniciar_demo.cmd` prepara el computador de la demostración en un solo paso. La tarea de Gradle `redirigirPuertosBackend` solo avisa y no detiene la compilación, porque las pruebas unitarias no necesitan el backend.
+
 ## API externa: feriados de Chile
 - Servicio: Nager.Date, `GET https://date.nager.at/api/v3/PublicHolidays/{año}/CL`. Pública, sin clave.
 - Uso: tarjeta "Próximo feriado" en el inicio del Encargado y del Gerente, con los días que faltan y el aviso "Planifica la reposición antes del feriado".
@@ -120,7 +128,7 @@ Se agregan al conjunto de E2 (los PIN ficticios se escriben solo en la carga ini
 ## APK firmado (fase 8)
 | Pieza | Dónde | ¿En git? |
 |---|---|---|
-| APK firmado | `release/BYTO-v2.0-release.apk` (versión 2.0, código 2) | Sí |
+| APK firmado | `release/BYTO-v2.1-release.apk` (versión 2.1, código 3; la 2.0 fue la primera entrega del EFT) | Sí |
 | Almacén de firma | `keystore/byto-release.jks` (PKCS12, alias `byto`, RSA 4096, válido ~27 años) | Sí (lo exige la pauta; exclusivo del MVP académico) |
 | Contraseñas | `keystore.properties` en la raíz | **No** (ignorado). Plantilla: `keystore.properties.ejemplo`. La contraseña va en la guía de demostración |
 | Configuración | `app/build.gradle.kts` (`signingConfigs`) y `app/src/main/keepRules/rules.keep` (reglas de R8) | Sí |

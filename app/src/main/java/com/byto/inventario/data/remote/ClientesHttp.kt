@@ -1,5 +1,7 @@
 package com.byto.inventario.data.remote
 
+import com.byto.inventario.data.repository.RegistroFallasConexion
+import com.byto.inventario.data.repository.ServicioBackend
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -12,12 +14,16 @@ import java.util.concurrent.TimeUnit
  * El interceptor agrega "Authorization: Bearer <token>" a cada petición, así no hay que
  * repetirlo en cada endpoint. La API de feriados (externa) usa otro cliente, sin token:
  * el token de BYTO nunca se envía a un servidor ajeno.
+ *
+ * Cada microservicio tiene su [VigilanteConexion], que anota en [registroFallas] cuál de los
+ * dos dejó de responder (lo muestra P16).
  */
 class ClientesHttp(
     private val token: TokenSesion,
     urlUsuarios: String,
     urlInventario: String,
-    urlFeriados: String
+    urlFeriados: String,
+    private val registroFallas: RegistroFallasConexion
 ) {
 
     /** Agrega la cabecera de sesión si hay un token. */
@@ -47,13 +53,18 @@ class ClientesHttp(
         .readTimeout(10, TimeUnit.SECONDS)
         .build()
 
-    private fun retrofit(url: String, cliente: OkHttpClient = http): Retrofit = Retrofit.Builder()
+    /** El cliente común más el vigilante de [servicio]. newBuilder() comparte las conexiones abiertas. */
+    private fun httpDe(servicio: ServicioBackend): OkHttpClient = http.newBuilder()
+        .addInterceptor(VigilanteConexion(servicio, registroFallas))
+        .build()
+
+    private fun retrofit(url: String, cliente: OkHttpClient): Retrofit = Retrofit.Builder()
         .baseUrl(url)
         .client(cliente)
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
-    val usuarios: ApiUsuarios = retrofit(urlUsuarios).create(ApiUsuarios::class.java)
-    val inventario: ApiInventario = retrofit(urlInventario).create(ApiInventario::class.java)
+    val usuarios: ApiUsuarios = retrofit(urlUsuarios, httpDe(ServicioBackend.USUARIOS)).create(ApiUsuarios::class.java)
+    val inventario: ApiInventario = retrofit(urlInventario, httpDe(ServicioBackend.INVENTARIO)).create(ApiInventario::class.java)
     val feriados: ApiFeriados = retrofit(urlFeriados, httpExterno).create(ApiFeriados::class.java)
 }

@@ -1,0 +1,2 @@
+# Los scripts de Windows necesitan saltos de línea CRLF: con LF, cmd puede fallar en los "goto".
+*.cmd text eol=crlf

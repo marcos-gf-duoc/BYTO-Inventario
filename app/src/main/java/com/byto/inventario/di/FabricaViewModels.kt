@@ -54,7 +54,7 @@ object FabricaViewModels {
             val c = contenedor()
             SeleccionUbicacionViewModel(c.inventarioRepository, c.sesionRepository)
         }
-        initializer { SinConexionViewModel(contenedor().simuladorConexion) }
+        initializer { SinConexionViewModel(contenedor().simuladorConexion, contenedor().diagnosticoConexion) }
         initializer {
             val c = contenedor()
             InicioOperadorViewModel(c.inventarioRepository, c.sesionRepository)
