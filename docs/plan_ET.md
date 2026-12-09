@@ -121,3 +121,4 @@ En el entorno de pruebas del instituto, la app iniciaba sesión y luego mostraba
 - [x] 11.2 La tarea `redirigirPuertosBackend` revisa que el backend esté encendido, redirige los puertos en cada dispositivo (`adb -s`) y comprueba que quedaron activos
 - [x] 11.3 Script `iniciar_demo.cmd` (Java, microservicios, comunicación entre ellos y `adb reverse`) y lista de revisión en el README
 - [x] 11.4 Verificación en un teléfono físico (Android 16): 258 pruebas unitarias (93,1 % de líneas, 76,2 % de ramas), 11 instrumentadas y 65 del backend sin fallas; recorrido con los 4 roles y reproducción de la falla
+- [x] 11.5 APK firmado regenerado con estos cambios (`release/BYTO-v2.0-release.apk`, mismo certificado `.jks`) y probado en el teléfono con los 4 roles y la nueva P16 (compilado con R8)
